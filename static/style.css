@@ -560,6 +560,26 @@ body.bg-pattern-sparkles {
       flex-shrink: 0;
       min-height: 24px;
     }
+    .usseus-brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38em;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .usseus-brand-mark {
+      display: block;
+      width: 1.45em;
+      height: 1.45em;
+      flex: 0 0 auto;
+      object-fit: contain;
+    }
+    .usseus-brand-text {
+      display: block;
+      min-width: 0;
+      line-height: 1;
+      white-space: nowrap;
+    }
     .sidebar-brand-title {
       font-size: 1rem;
       font-weight: 600;
@@ -570,6 +590,7 @@ body.bg-pattern-sparkles {
       position: relative;
       top: 0;
       left: -10px;
+      overflow: hidden;
     }
     .sidebar-sep {
       display: none;
@@ -1891,6 +1912,13 @@ body.bg-pattern-sparkles {
       background-clip: text;
       letter-spacing:0.03em;
       margin-bottom:10px;
+    }
+    #welcome-screen .usseus-brand-lockup {
+      gap: 0.28em;
+    }
+    #welcome-screen .usseus-brand-mark {
+      width: 1.18em;
+      height: 1.18em;
     }
     .welcome-boat {
       width: 1.8rem;

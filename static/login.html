@@ -1,15 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
+﻿<!DOCTYPE html>
+<html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-visual">
-<title>Odysseus — Login</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4L16 22L6 22Z' fill='%23e06c75'/%3E%3Cpath d='M16 8L16 22L24 22Z' fill='%23e06c75' opacity='0.6'/%3E%3Cpath d='M4 24Q10 20 16 24Q22 28 28 24' stroke='%23e06c75' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>UsSeus — Giriş</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="shortcut icon" href="/static/favicon.ico">
 <link rel="manifest" href="/static/manifest.json">
-<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/assets/brand/usseus-apple-touch-icon.png">
 <script nonce="{{CSP_NONCE}}">
 (function(){
-  // Per-theme bg-effect defaults — mirrors THEME_DEFAULT_* maps in
+  // Per-theme bg-effect defaults â€” mirrors THEME_DEFAULT_* maps in
   // static/js/theme.js so login picks the same default pattern as the
   // main app for users who never explicitly chose one.
   var THEME_DEFAULT_PATTERN = {
@@ -35,7 +36,7 @@
       if (c.red) s.setProperty('--red', c.red);
       if (c.green) s.setProperty('--green', c.green);
       // Advanced overrides (sidebar logo color, input bg, send-button bg, etc.)
-      // — mirrors ADV_KEYS in static/js/theme.js so the login page picks up
+      // â€” mirrors ADV_KEYS in static/js/theme.js so the login page picks up
       // every customization the user has on their theme instead of falling
       // back to defaults that didn't match the main app.
       var a = c.advanced || {};
@@ -56,14 +57,14 @@
       };
       for (var k in ADV) { if (a[k]) s.setProperty(ADV[k], a[k]); }
     }
-    // Background effect — pick ONE at random from the main app's 8
+    // Background effect â€” pick ONE at random from the main app's 8
     // patterns each load (matches the old login behavior, but uses the
     // same effect implementations the main theme system exposes so the
     // login feels consistent with the rest of the app). Per-theme
     // bgEffectColor/Intensity defaults still apply so the random
     // pattern picks up theme-appropriate tinting.
     var name = (t && t.name) || '';
-    // perlin-flow excluded — too visually intense for a login screen.
+    // perlin-flow excluded â€” too visually intense for a login screen.
     var PATTERNS = ['dots','synapse','rain','constellations','petals','sparkles','embers'];
     var pattern = PATTERNS[Math.floor(Math.random() * PATTERNS.length)];
     var effColor = (t && t.bgEffectColor) || THEME_DEFAULT_EFFECT_COLOR[name] || '';
@@ -88,15 +89,15 @@
   @font-face { font-family: 'Fira Code'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
   @font-face { font-family: 'Fira Code'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-SemiBold.woff2') format('woff2'); }
   /* Mirror the main app's :root defaults (static/style.css ~line 18) so an
-     uncustomized theme — or a fresh browser with no `odysseus-theme` in
-     localStorage — renders the login page in the same palette as the rest
+     uncustomized theme â€” or a fresh browser with no `odysseus-theme` in
+     localStorage â€” renders the login page in the same palette as the rest
      of the app instead of a different greys+offwhite scheme. */
   :root {
     --bg: #282c34; --fg: #9cdef2; --panel: #111; --border: #355a66;
     --red: #e06c75; --green: #50fa7b;
     --bg-effect-intensity: 1;
   }
-  /* Background patterns — mirrors static/style.css "Background Patterns"
+  /* Background patterns â€” mirrors static/style.css "Background Patterns"
      block so the theme's chosen bgPattern renders on login too. The
      canvas-based effects (rain, constellations, perlin-flow, petals,
      sparkles, embers) are spawned by the deferred theme.js import below;
@@ -131,15 +132,33 @@
     position: relative; z-index: 1;
   }
   .logo {
-    text-align: center; margin-bottom: 1.5rem;
+    margin: 0 auto 1.5rem;
   }
-  .logo span {
+  .usseus-brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .logo.usseus-brand-lockup {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+  }
+  .usseus-brand-mark {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    object-fit: contain;
+  }
+  .usseus-brand-text {
     font-family: 'Fira Code', monospace;
     font-size: 2rem; font-weight: 600;
     letter-spacing: 0.04em;
-    /* Same gradient as the main app's welcome-screen "Odysseus" title
-       (static/style.css #welcome-screen .welcome-name) so the brand
-       wordmark is consistent across login + first-launch screens. */
+    line-height: 1;
+    white-space: nowrap;
     background: linear-gradient(135deg, var(--brand-color, var(--red)), color-mix(in srgb, var(--brand-color, var(--red)) 60%, var(--fg)));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -228,7 +247,6 @@
   .remember-toggle:hover .remember-dot {
     border-color: color-mix(in srgb, var(--fg) 40%, transparent);
   }
-  .logo-boat { width: 1.6rem; height: 1.6rem; margin-right: 0.4rem; vertical-align: -0.15em; color: var(--red); }
   .version-label {
     position: fixed; bottom: 12px; right: 16px;
     font-size: 0.7rem; opacity: 0.25;
@@ -236,7 +254,7 @@
     pointer-events: none; user-select: none;
   }
   /* Whirlpool-style spinner shown in the submit button while login /
-     account-creation work is in flight — replaces the previous "Loading…"
+     account-creation work is in flight â€” replaces the previous "Loadingâ€¦"
      text. Two-color ring (muted base + accent arc) rotates continuously. */
   .login-spinner {
     display: inline-block;
@@ -252,8 +270,8 @@
 </head>
 <body>
 <main class="card">
-  <h1 class="logo">
-    <svg class="logo-boat" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 4L16 22L6 22Z" fill="currentColor"/><path d="M16 8L16 22L24 22Z" fill="currentColor" opacity="0.6"/><path d="M4 24Q10 20 16 24Q22 28 28 24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><span>Odysseus</span>
+  <h1 class="logo usseus-brand-lockup" aria-label="UsSeus">
+    <img class="usseus-brand-mark" src="/static/assets/brand/usseus-mark.svg" alt="UsSeus"><span class="usseus-brand-text" aria-hidden="true">Seus</span>
   </h1>
   <p class="setup-note" id="setupNote" style="display:none"></p>
 
@@ -336,7 +354,7 @@
     mode = m;
     errEl.style.display = 'none';
     if (m === 'setup') {
-      setupNote.textContent = 'First-time setup — create your admin account';
+      setupNote.textContent = 'First-time setup â€” create your admin account';
       setupNote.style.display = 'block';
       confirmGroup.style.display = 'block';
       submitBtn.textContent = 'Create Admin Account';
@@ -501,7 +519,7 @@
     }
     try {
       let data = await doLogin();
-      // 2FA required — show TOTP input
+      // 2FA required â€” show TOTP input
       if (data.requires_totp) {
         submitBtn.disabled = false;
         // Only add TOTP input once
@@ -582,7 +600,7 @@ if (window.visualViewport) {
 // patterns (rain, constellations, perlin-flow, petals, sparkles,
 // embers, synapse pulses).
 //
-// IMPORTANT: theme.js's auto-init (`_initWithSync` → `initThemeUI`)
+// IMPORTANT: theme.js's auto-init (`_initWithSync` â†’ `initThemeUI`)
 // early-returns at `#themeGrid` which doesn't exist on this page, so
 // `applyBgPattern` would never fire on its own. We call it directly
 // here against the pattern the bootstrap already chose.
