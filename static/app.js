@@ -11,6 +11,7 @@ import ragModule from './js/rag.js';
 import presetsModule from './js/presets.js';
 import searchModule from './js/search.js';
 import chatModule from './js/chat.js';
+import { COMMANDS as SLASH_COMMANDS, slashReply } from './js/slashCommands.js';
 import compareModule from './js/compare/index.js';
 import documentModule from './js/document.js';
 import searchChatModule from './js/search-chat.js';
@@ -438,7 +439,7 @@ function initializeEventListeners() {
           const _m = sessionModule.getSessions().find(s => s.id === sid);
           if (_m) _m.name = newName;
           metaEl.textContent = newName;
-          uiModule.showToast('Renamed');
+          uiModule.showToast('Yeniden adlandırıldı');
           sessionModule.loadSessions();
         } else {
           metaEl.textContent = origText;
@@ -691,13 +692,18 @@ function initializeEventListeners() {
     if (btn) {
       btn.style.display = active ? '' : 'none';
       btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
     }
     // Hide from overflow menu when showing in chatbox (avoid duplicate)
     if (overflow) {
       overflow.classList.toggle('active', active);
+      overflow.setAttribute('aria-pressed', String(active));
       overflow.style.display = active ? 'none' : '';
     }
-    if (toolBtn) toolBtn.classList.toggle('active', active);
+    if (toolBtn) {
+      toolBtn.classList.toggle('active', active);
+      toolBtn.setAttribute('aria-pressed', String(active));
+    }
     if (chk) chk.checked = active;
     // Research disables shell access
     const bashChk = el('bash-toggle');
@@ -757,7 +763,7 @@ function initializeEventListeners() {
       }
       if (welcomeSub) {
         if (!welcomeSub.dataset.researchOrigText) welcomeSub.dataset.researchOrigText = welcomeSub.textContent;
-        welcomeSub.textContent = 'Deep multi-step research with source gathering and synthesis.';
+        welcomeSub.textContent = 'Kaynak toplama ve sentez içeren çok adımlı deep research.';
       }
       if (tipEl) {
         if (!tipEl.dataset.researchOrigTip) tipEl.dataset.researchOrigTip = tipEl.textContent;
@@ -1303,7 +1309,7 @@ function initializeEventListeners() {
         Storage.set('odysseus-model-sort', mode);
         if (modelsModule) modelsModule.refreshModels();
         modelSortDropdown.style.display = 'none';
-        uiModule.showToast('Models sorted: ' + opt.textContent.trim().toLowerCase());
+        uiModule.showToast('Modeller sıralandı: ' + opt.textContent.trim().toLowerCase());
       });
     });
   }
@@ -1535,19 +1541,36 @@ function initializeEventListeners() {
     Storage.saveToggleState(state);
   }
 
-  // Mode-affected tools: default ON in Agent mode, default OFF in Chat mode,
-  // but the user's explicit per-mode override is persisted and honored.
+  // Mode-affected tools: web defaults ON in Agent mode and OFF in Chat mode.
+  // Shell always starts OFF and requires approval again after each page load.
   const MODE_TOOLS = [
     { btnId: 'web-toggle-btn',  checkboxId: 'web-toggle',  stateKey: 'web' },
     { btnId: 'bash-toggle-btn', checkboxId: 'bash-toggle', stateKey: 'bash' },
   ];
+  const approvedShellModes = new Set();
 
   function _modeKey(stateKey, mode) { return `${stateKey}_${mode}`; }
+
+  function resetPersistedShellPrefs() {
+    const state = loadToggleState();
+    let changed = false;
+    ['agent', 'chat'].forEach(mode => {
+      const key = _modeKey('bash', mode);
+      if (state[key] === true) {
+        state[key] = false;
+        changed = true;
+      }
+    });
+    if (changed) saveToggleState(state);
+  }
+  resetPersistedShellPrefs();
 
   function loadToolPref(stateKey, mode) {
     const state = loadToggleState();
     const key = _modeKey(stateKey, mode);
+    if (stateKey === 'bash' && !approvedShellModes.has(mode)) return false;
     if (Object.prototype.hasOwnProperty.call(state, key)) return !!state[key];
+    if (stateKey === 'bash') return false;
     return mode === 'agent'; // default: ON in agent, OFF in chat
   }
 
@@ -1558,7 +1581,7 @@ function initializeEventListeners() {
   }
 
   const TOOL_TOGGLE_TOAST_LABELS = {
-    web: 'Web search',
+    web: 'Web arama',
     bash: 'Shell',
   };
 
@@ -1568,10 +1591,38 @@ function initializeEventListeners() {
     uiModule.showToast(`${label} ${active ? 'on' : 'off'}`, 1800);
   }
 
+  async function setShellToggle(nextChecked, mode) {
+    const btn = el('bash-toggle-btn');
+    const chk = el('bash-toggle');
+    if (!btn || !chk) return false;
+
+    if (nextChecked && !approvedShellModes.has(mode)) {
+      const confirmed = await uiModule.styledConfirm(
+        'Shell erişimi gerçek işletim sistemi komutları çalıştırabilir. Workspace sandbox değildir. Devam etmek istiyor musun?',
+        { confirmText: 'Devam et', cancelText: 'İptal', danger: true }
+      );
+      if (!confirmed) nextChecked = false;
+    }
+
+    if (nextChecked) approvedShellModes.add(mode);
+    else approvedShellModes.delete(mode);
+    chk.checked = nextChecked;
+    btn.classList.toggle('active', nextChecked);
+    btn.setAttribute('aria-pressed', String(nextChecked));
+    saveToolPref('bash', mode, nextChecked);
+    showToolToggleToast('bash', nextChecked);
+    if (nextChecked) _showToolSplash('bash');
+    return nextChecked;
+  }
+
   function applyModeToToggles(mode) {
     MODE_TOOLS.forEach(({ btnId, checkboxId, stateKey }) => {
       const btn = el(btnId);
       if (!btn) return;
+      const on = loadToolPref(stateKey, mode);
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+      if (checkboxId) { const chk = el(checkboxId); if (chk) chk.checked = on; }
       // Hide bash button in chat mode
       if (mode === 'chat' && stateKey === 'bash') {
         btn.style.display = 'none';
@@ -1579,10 +1630,6 @@ function initializeEventListeners() {
       }
       // Show buttons in agent mode (or for web toggle in any mode)
       btn.style.display = '';
-      if (btn.style.display === 'none') return;
-      const on = loadToolPref(stateKey, mode);
-      btn.classList.toggle('active', on);
-      if (checkboxId) { const chk = el(checkboxId); if (chk) chk.checked = on; }
     });
   }
 
@@ -1631,10 +1678,10 @@ function initializeEventListeners() {
   const SPLASH_COUNT_KEY = 'odysseus-tool-splash-counts';
   const SPLASH_MAX = 2;
   const _toolSplashes = {
-    web: { role: 'Web Search', text: 'Searches the web for relevant information to include in the response. Results are fetched and summarized before the AI answers.' },
-    bash: { role: 'Shell Access', text: 'Gives the AI access to a sandboxed shell for running commands, installing packages, and executing scripts. Use with caution.' },
+    web: { role: 'Web Search', text: 'Yanıta eklenecek ilgili bilgileri web üzerinde arar. AI yanıtlamadan önce sonuçlar alınır ve özetlenir.' },
+    bash: { role: 'Shell Access', text: 'AI için gerçek işletim sistemi komutları çalıştırabilen Shell erişimi sağlar. Workspace OS sandbox değildir; dikkatli kullan.' },
     builder: { role: 'Tool Builder', text: 'Create custom mini-apps and tools the AI can use. Describe what you need and the AI will build a tool you can reuse across conversations.' },
-    research: { role: 'Deep Research', text: 'Multi-round web search with source analysis. Takes longer but produces comprehensive, well-sourced answers. Your next message will trigger a deep research cycle.' },
+    research: { role: 'Deep Research', text: 'Kaynak analiziyle çok adımlı web araması yapar. Daha uzun sürer ama kapsamlı ve kaynaklı yanıtlar üretir. Sonraki mesajın deep research döngüsünü başlatır.' },
   };
   function _showToolSplash(key) {
     const splash = _toolSplashes[key];
@@ -1662,6 +1709,7 @@ function initializeEventListeners() {
   function setupToggle(btnId, checkboxId, stateKey) {
     const btn = el(btnId);
     if (!btn) return;
+    let confirmationPending = false;
     // Restore per-mode saved state for both Agent and Chat modes.
     const mode = (loadToggleState().mode) || 'chat';
     const saved = loadToolPref(stateKey, mode);
@@ -1669,16 +1717,27 @@ function initializeEventListeners() {
     if (chk) chk.checked = saved;
     btn.classList.toggle('active', saved);
     btn.setAttribute('aria-pressed', String(saved));
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const curMode = (loadToggleState().mode) || 'chat';
       const chk = el(checkboxId);
-      chk.checked = !chk.checked;
+      const nextChecked = !chk.checked;
+      if (stateKey === 'bash' && nextChecked) {
+        if (confirmationPending) return;
+        confirmationPending = true;
+        await setShellToggle(true, curMode);
+        confirmationPending = false;
+        return;
+      } else if (stateKey === 'bash') {
+        await setShellToggle(false, curMode);
+        return;
+      }
+      chk.checked = nextChecked;
       btn.classList.toggle('active', chk.checked);
       btn.setAttribute('aria-pressed', String(chk.checked));
       saveToolPref(stateKey, curMode, chk.checked);
       showToolToggleToast(stateKey, chk.checked);
       if (chk.checked) _showToolSplash(stateKey);
-      // Web search and Research are mutually exclusive — Research takes priority
+      // Web arama and Research are mutually exclusive — Research takes priority
       if (stateKey === 'web' && chk.checked) {
         const resChk = el('research-toggle');
         if (resChk && resChk.checked) {
@@ -1689,6 +1748,18 @@ function initializeEventListeners() {
   }
   setupToggle('web-toggle-btn', 'web-toggle', 'web');
   setupToggle('bash-toggle-btn', 'bash-toggle', 'bash');
+  const bashSlashCommand = SLASH_COMMANDS?.toggle?.subs?.bash;
+  if (bashSlashCommand) {
+    bashSlashCommand.handler = async (args) => {
+      const value = (args[0] || '').toLowerCase();
+      const mode = loadToggleState().mode || 'chat';
+      const chk = el('bash-toggle');
+      const nextChecked = value === 'on' ? true : value === 'off' ? false : !chk.checked;
+      const enabled = await setShellToggle(nextChecked, mode);
+      slashReply(`bash: ${enabled ? 'on' : 'off'}`);
+      return true;
+    };
+  }
   try { workspaceModule.initWorkspace(); } catch (_) {}
 
   // Document editor toggle (special: uses module panel, not a checkbox)
@@ -1736,8 +1807,12 @@ function initializeEventListeners() {
     if (indicator) {
       indicator.style.display = active ? '' : 'none';
       indicator.classList.toggle('active', active);
+      indicator.setAttribute('aria-pressed', String(active));
     }
-    if (overflow) overflow.classList.toggle('active', active);
+    if (overflow) {
+      overflow.classList.toggle('active', active);
+      overflow.setAttribute('aria-pressed', String(active));
+    }
     const s = loadToggleState(); s.rag = active; saveToggleState(s);
     updatePlusDot();
   }
@@ -1936,7 +2011,7 @@ function initializeEventListeners() {
           _showToolSplash('research');
           // Clear character — mutually exclusive with research
           if (presetsModule && presetsModule.deactivateCharacter) presetsModule.deactivateCharacter();
-          // Research and Web search are mutually exclusive
+          // Research and Web arama are mutually exclusive
           const webChk = el('web-toggle');
           const webBtn = el('web-toggle-btn');
           if (webChk && webChk.checked) {
@@ -2296,7 +2371,7 @@ function initializeEventListeners() {
         const welcomeSub = el('welcome-sub');
         if (welcomeSub) {
           if (!welcomeSub.dataset.originalText) welcomeSub.dataset.originalText = welcomeSub.textContent;
-          welcomeSub.textContent = "Who am I? I'm nobody.";
+          welcomeSub.textContent = "Ben kimim? Nobody.";
           welcomeSub.style.display = '';
         }
         if (tipEl) { tipEl.dataset.originalTip = tipEl.textContent; tipEl.textContent = 'Temporary session \u2014 won\u2019t be saved and no memory activation.'; tipEl.style.opacity = '0.5'; tipEl.style.marginTop = '8px'; }

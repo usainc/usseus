@@ -35,7 +35,7 @@ function _saveCollapsed(state) {
   Storage.setJSON(COLLAPSE_KEY, state);
 }
 
-// ── Favorites persistence ──
+// ── Favoriler persistence ──
 function _loadFavorites() {
   return Storage.getJSON(FAVORITES_KEY, []);
 }
@@ -124,14 +124,14 @@ function _buildModelRow(mid, url, displayName, endpointId, offline, modelType) {
     const badge = document.createElement('span');
     badge.className = 'model-type-badge';
     badge.textContent = 'IMG';
-    badge.title = 'Image generation model';
+    badge.title = 'Görsel üretim modeli';
     badge.style.cssText = 'font-size:0.65em;padding:1px 4px;border-radius:3px;background:var(--accent,#7c3aed);color:#fff;margin-left:6px;vertical-align:middle;';
     span.appendChild(badge);
   }
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = offline ? 'Offline' : (modelType === 'image' ? '+ Image' : '+ Chat');
+  btn.textContent = offline ? 'Çevrimdışı' : (modelType === 'image' ? '+ Görsel' : '+ Sohbet');
   btn.className = 'model-chat-btn';
   btn.style.transition = 'all 0.2s ease';
   if (offline) {
@@ -216,7 +216,7 @@ export async function refreshModels(force = false) {
       _cachedItems.forEach(item => {
         const cat = item.category === 'local' ? 'local' : 'api';
         const epName = item.endpoint_name || 'Unknown';
-        const isOffline = !!item.offline;
+        const isÇevrimdışı = !!item.offline;
         if (!groups[cat][epName]) groups[cat][epName] = [];
         if (!extraGroups[cat][epName]) extraGroups[cat][epName] = [];
         const displayNames = item.models_display || item.models || [];
@@ -226,7 +226,7 @@ export async function refreshModels(force = false) {
             mid, url: item.url,
             displayName: displayNames[i] || mid,
             endpointId: item.endpoint_id || null,
-            offline: isOffline,
+            offline: isÇevrimdışı,
             modelType: epModelType,
           });
         });
@@ -237,14 +237,14 @@ export async function refreshModels(force = false) {
             mid, url: item.url,
             displayName: extraDisplayNames[i] || mid,
             endpointId: item.endpoint_id || null,
-            offline: isOffline,
+            offline: isÇevrimdışı,
             modelType: epModelType,
           });
         });
       });
     }
 
-    // ── Render Favorites section on top ──
+    // ── Render Favoriler section on top ──
     const favs = _loadFavorites();
     if (favs.length > 0) {
       const favModels = [];
@@ -281,7 +281,7 @@ export async function refreshModels(force = false) {
         favToggle.textContent = favCollapsed ? '\u25B6' : '\u25BC';
         favHeader.appendChild(favToggle);
         const favLabel = document.createElement('span');
-        favLabel.textContent = 'Favorites';
+        favLabel.textContent = 'Favoriler';
         favHeader.appendChild(favLabel);
         const favCount = document.createElement('span');
         favCount.className = 'folder-count';
@@ -363,7 +363,7 @@ export async function refreshModels(force = false) {
       Object.entries(endpoints).forEach(([epName, epModels]) => {
         const epExtra = extraEndpoints[epName] || [];
         const totalCount = epModels.length + epExtra.length;
-        const isOfflineEndpoint = epModels.length > 0 && epModels[0].offline;
+        const isÇevrimdışıEndpoint = epModels.length > 0 && epModels[0].offline;
 
         if (multiEndpoints) {
           const epKey = 'ep:' + key + ':' + epName;
@@ -381,7 +381,7 @@ export async function refreshModels(force = false) {
           epLabel.textContent = epName;
           sub.appendChild(epLabel);
 
-          if (isOfflineEndpoint) {
+          if (isÇevrimdışıEndpoint) {
             const badge = document.createElement('span');
             badge.className = 'endpoint-offline-badge';
             badge.textContent = '(offline)';
@@ -428,7 +428,7 @@ export async function refreshModels(force = false) {
           epModels.sort((a, b) => ((usage[b.mid] || {}).count || 0) - ((usage[a.mid] || {}).count || 0));
         }
 
-        // Show up to MAX_VISIBLE models, rest behind "show more"
+        // Göster: up to MAX_VISIBLE models, rest behind "show more"
         const MAX_VISIBLE = 5;
         const visible = epModels.slice(0, MAX_VISIBLE);
         const overflow = epModels.slice(MAX_VISIBLE);
@@ -442,7 +442,7 @@ export async function refreshModels(force = false) {
           const showMoreBtn = document.createElement('div');
           showMoreBtn.className = 'models-show-all-btn';
           showMoreBtn.style.cssText = 'text-align:center;padding:6px;opacity:0.5;cursor:pointer;font-size:0.82em;';
-          showMoreBtn.textContent = `Show ${allHidden.length} more model${allHidden.length === 1 ? '' : 's'}`;
+          showMoreBtn.textContent = `Göster: ${allHidden.length} model daha${allHidden.length === 1 ? '' : 's'}`;
           showMoreBtn._target = target;
           showMoreBtn.addEventListener('click', () => {
             showMoreBtn.remove();
@@ -505,7 +505,7 @@ export async function refreshModels(force = false) {
     if (totalModelCount >= 10) {
       const searchBox = document.createElement('input');
       searchBox.type = 'text';
-      searchBox.placeholder = 'Search models...';
+      searchBox.placeholder = 'Modellerde ara...';
       searchBox.className = 'model-search-input';
       searchBox.addEventListener('click', (e) => e.stopPropagation());
       searchBox.addEventListener('touchstart', (e) => e.stopPropagation());
@@ -548,7 +548,7 @@ export async function refreshModels(force = false) {
         if (searchResults.children.length === 0) {
           const empty = document.createElement('div');
           empty.style.cssText = 'text-align:center;padding:12px;opacity:0.4;';
-          empty.textContent = 'No models match "' + searchBox.value.trim() + '"';
+          empty.textContent = 'Eşleşen model yok: "' + searchBox.value.trim() + '"';
           searchResults.appendChild(empty);
         }
       });
@@ -559,19 +559,19 @@ export async function refreshModels(force = false) {
       const noModels = document.createElement('div');
       noModels.className = 'models-empty-state';
       if (window._isAdmin) {
-        noModels.innerHTML = '<span class="muted">No models found</span><br>'
+        noModels.innerHTML = '<span class="muted">Model bulunamadı</span><br>'
           + '<a href="#" onclick="document.getElementById(\'user-bar-admin\')?.click();return false;" class="accent-link">Open Admin to add endpoints</a>'
-          + '<br><span class="muted-sm">Type /setup for Local models or API setup.</span>';
+          + '<br><span class="muted-sm">Yerel modeller veya API kurulumu için /setup yaz.</span>';
       } else {
-        noModels.innerHTML = '<span class="muted">No models available</span><br>'
-          + '<span class="muted-sm">Ask an admin to configure model endpoints</span>';
+        noModels.innerHTML = '<span class="muted">Kullanılabilir model yok</span><br>'
+          + '<span class="muted-sm">Bir yöneticiden model endpointlerini yapılandırmasını iste</span>';
       }
       box.appendChild(noModels);
       // No endpoints yet: keep the welcome screen focused on first setup.
       const welcomeSub = document.getElementById('welcome-sub');
       if (welcomeSub) welcomeSub.innerHTML = 'Type <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">/setup</span> to get started.';
       const welcomeTip = document.getElementById('welcome-tip');
-      if (welcomeTip) welcomeTip.textContent = 'Type /setup, then choose Local models or API.';
+      if (welcomeTip) welcomeTip.textContent = 'Önce /setup yaz, ardından Yerel modeller veya API seç.';
     } else {
       // Configured installs should feel ready, not stuck in onboarding.
       const welcomeSub = document.getElementById('welcome-sub');
@@ -589,7 +589,7 @@ export async function refreshModels(force = false) {
               'Tip: Press Ctrl+K to search across all your conversations.',
               'Tip: Press Ctrl+B to quickly toggle the sidebar.',
               'Tip: Shift-click the sidebar toggle to swap it to the other side.',
-              'Tip: Drag and drop files onto the chat to attach them.',
+              'İpucu: Dosya eklemek için dosyaları sohbete sürükleyip bırak.',
               'Tip: Right-click a session for rename, delete, and memory options.',
             ];
         welcomeTip.textContent = tips[Math.floor(Math.random() * tips.length)];
@@ -608,7 +608,7 @@ export async function refreshProviders() {
   const sel = document.getElementById('openai-model');
   if (!sel) return; // Exit if element doesn't exist
 
-  sel.innerHTML = '<option disabled>Loading providers…</option>';
+  sel.innerHTML = '<option disabled>Providerlar yükleniyor…</option>';
 
   try {
     const res = await fetch(`${API_BASE}/api/providers`);

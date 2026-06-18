@@ -894,12 +894,15 @@ function _syncToggleUI(name, state) {
     window._syncResearchIndicator(state);
   } else {
     const btn = document.getElementById(btnMap[name]);
-    if (btn) btn.classList.toggle('active', state);
+    if (btn) {
+      btn.classList.toggle('active', state);
+      btn.setAttribute('aria-pressed', String(state));
+    }
   }
 }
 
 async function _quickToggle(name) {
-  const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
+  const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', rag: 'rag-toggle', research: 'research-toggle' };
   const chk = document.getElementById(toggleMap[name]);
   if (!chk) return false;
   chk.checked = !chk.checked;
@@ -910,7 +913,7 @@ async function _quickToggle(name) {
 }
 
 async function _applyToggle(name, val) {
-  const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
+  const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', rag: 'rag-toggle', research: 'research-toggle' };
   const chk = document.getElementById(toggleMap[name]);
   if (!chk) return;
   const newState = val === 'on' ? true : val === 'off' ? false : !chk.checked;
@@ -1057,8 +1060,8 @@ async function _cmdSessionRename(args, ctx) {
   if (!newName) { slashReply('Usage: /rename New Name'); return true; }
   const fd = new FormData(); fd.append('name', newName);
   const res = await fetch(`${API_BASE}/api/session/${ctx.sid}`, { method: 'PATCH', body: fd, credentials: 'same-origin' });
-  if (res.ok) { await typewriterReply(`Renamed to "${ctx.esc(newName)}"`); await sessionModule.loadSessions(); }
-  else { slashReply('Rename failed'); }
+  if (res.ok) { await typewriterReply(`Yeni ad "${ctx.esc(newName)}"`); await sessionModule.loadSessions(); }
+  else { slashReply('Yeniden adlandırılamadı'); }
   return true;
 }
 
@@ -1240,7 +1243,7 @@ async function _cmdWorkspace(args, ctx) {
   const rest = args.slice(1).join(' ').trim();
   const cur = workspaceModule.getWorkspace();
   if (!sub || sub === 'show' || sub === 'status' || sub === 'info') {
-    slashReply(cur ? `Workspace: <code>${uiModule.esc(cur)}</code>` : 'No workspace set. <code>/workspace pick</code> or <code>/workspace set /path</code>.');
+    slashReply(cur ? `Workspace: <code>${uiModule.esc(cur)}</code>` : 'Çalışma Alanı ayarlı değil. <code>/workspace pick</code> or <code>/workspace set /path</code>.');
     return true;
   }
   if (sub === 'set' || sub === 'cd' || sub === 'use') {
@@ -1249,14 +1252,14 @@ async function _cmdWorkspace(args, ctx) {
     // workspace the backend will refuse to bind (typo, file path, deleted
     // folder, sensitive dir, filesystem root).
     workspaceModule.vetAndSetWorkspace(rest).then(({ ok, path }) => {
-      if (ok) slashReply(`Workspace set: <code>${uiModule.esc(path)}</code>`);
+      if (ok) slashReply(`Çalışma Alanı ayarlandı: <code>${uiModule.esc(path)}</code>`);
       else slashReply(`Not a usable workspace folder: <code>${uiModule.esc(rest)}</code>. It must be an existing directory, not a filesystem root or sensitive path.`);
     });
     return true;
   }
   if (sub === 'clear' || sub === 'off' || sub === 'none' || sub === 'unset') {
     workspaceModule.clearWorkspace();
-    slashReply('Workspace cleared.');
+    slashReply('Çalışma Alanı temizlendi.');
     return true;
   }
   if (sub === 'pick' || sub === 'browse' || sub === 'open') {
@@ -1270,7 +1273,7 @@ async function _cmdWorkspace(args, ctx) {
 async function _cmdToggleShow(args, ctx) {
   const name = (args[0] || '').toLowerCase();
   const val = (args[1] || '').toLowerCase();
-  const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
+  const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', rag: 'rag-toggle', research: 'research-toggle' };
   if (!name || !toggleMap[name]) {
     const status = Object.keys(toggleMap).map(k => {
       const chk = document.getElementById(toggleMap[k]);
@@ -1495,7 +1498,7 @@ async function _cmdTheme(args, ctx) {
 // ── Models ──
 
 async function _cmdModels(args, ctx) {
-  slashReply('Fetching models...');
+  slashReply('Modeller alınıyor...');
   const res = await fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' });
   const data = await res.json();
   let lines = [];
@@ -1503,7 +1506,7 @@ async function _cmdModels(args, ctx) {
     lines.push(`<b>${ctx.esc(ep.endpoint_name || ep.url)}</b>`);
     (ep.models || []).forEach(m => lines.push(`  ${ctx.esc(m)}`));
   });
-  slashReply(`<pre>${lines.join('\n') || 'No models found'}</pre>`);
+  slashReply(`<pre>${lines.join('\n') || 'Model bulunamadı'}</pre>`);
   return true;
 }
 
@@ -1514,8 +1517,8 @@ async function _cmdModel(args, ctx) {
   const model = sessionModule.getCurrentModel ? sessionModule.getCurrentModel() : '';
   const endpoint = sessionModule.getCurrentEndpointUrl ? sessionModule.getCurrentEndpointUrl() : '';
   slashReply(`<pre>${[
-    `Current model: ${ctx.esc(model || 'None selected')}`,
-    endpoint ? `Endpoint: ${ctx.esc(endpoint)}` : 'Endpoint: not available',
+    `Geçerli model: ${ctx.esc(model || 'Hiçbiri seçilmedi')}`,
+    endpoint ? `Endpoint: ${ctx.esc(endpoint)}` : 'Endpoint: kullanılamıyor',
     '',
     'Usage: /model list to show all available models'
   ].join('\n')}</pre>`);
@@ -2453,7 +2456,7 @@ async function _cmdDemo(args, ctx) {
   const delay = ms => new Promise(r => setTimeout(r, ms));
 
   // ── Welcome ──
-  await typewriterReply('Welcome to UsSeus! Lets begin the tour!');
+  await typewriterReply("UsSeus'a hoş geldin! Tura başlayalım!");
   // Beat between the welcome line and the first hint so it doesn't snap in.
   await delay(900);
 
@@ -2495,7 +2498,7 @@ async function _cmdDemo(args, ctx) {
     { sel: '#web-toggle-btn',     text: 'Toggle tools like <b>web search</b>. UsSeus comes with private built-in <b>SearXNG</b> search.', mode: 'click' },
     { sel: '#overflow-plus-btn',  text: 'More tools can be found here, or in your sidebar. <b>Click to peek.</b>',
       advanceOnClick: true, pulseNext: true, afterDelay: 2200 },
-    { sel: '#message',            text: 'Write your prompt here. Drag and drop files to attach them. <b>/prompt</b> for random prompt, <b>/help</b> for more.',
+    { sel: '#message',            text: 'Promptunu buraya yaz. Dosya eklemek için sürükleyip bırak. <b>/prompt</b> for random prompt, <b>/help</b> for more.',
       finishLabel: true,
       before() { document.getElementById('overflow-menu')?.classList.add('hidden'); } },
   ];
@@ -3460,7 +3463,7 @@ async function _cmdTourSettings(args, ctx) {
 
   const steps = [
     { sel: '#settings-modal .modal-content',
-      text: '<b>Welcome to Settings.</b> HOW EXCITING.',
+      text: "<b>Ayarlar'a hoş geldin.</b> HOW EXCITING.",
       placement: 'center-above' },
     { sel: '#settings-modal .settings-nav-item[data-settings-tab="services"]',
       text: '<b>Add Models</b> — add a local endpoint first, like Ollama, vLLM, or llama.cpp. Cloud providers are optional.',
@@ -4337,7 +4340,7 @@ async function _runTaskTour(steps, doneText, opts) {
 async function _cmdTourTask1(args, ctx) {
   const result = await _runTaskTour([
     { sel: '#tasks-modal .modal-content',
-      text: '<b>Welcome to Tasks.</b> Manage all your AI background work here.' },
+      text: "<b>Görevler'e hoş geldin.</b> Manage all your AI background work here." },
     { sel: '#tasks-pause-all-btn',
       text: 'Tasks are <b>paused by default</b> — resume whichever ones make sense for you. (Or pause anything that\'s running.)' },
     { sel: '#tasks-modal .modal-body',
@@ -4542,7 +4545,7 @@ async function _cmdTourResearch(args, ctx) {
 
   const steps = [
     { sel: '#research-pane',
-      text: '<b>Welcome to Deep Research!</b> An LLM-in-the-loop agent that plans the search, queries the web, extracts findings, and writes you a full report.',
+      text: "<b>Deep Research'e hoş geldin!</b> An LLM-in-the-loop agent that plans the search, queries the web, extracts findings, and writes you a full report.",
       placement: 'center-above' },
     { sel: '#research-query',
       text: 'Type what you want to researched here. Be specific — <i>"compare X vs Y for Z"</i> beats <i>"tell me about X"</i>.' },
@@ -4765,7 +4768,7 @@ async function _cmdTourLibrary(args, ctx) {
   // ── Phase 1: Library overview ──
   const libSteps = [
     { sel: '#doclib-modal .doclib-modal-content',
-      text: '<b>Welcome to Library!</b> Your hub for <b>Chats</b>, <b>Documents</b>, <b>Research</b>, and <b>Archive</b> — search, sort and tidy!',
+      text: "<b>Kütüphane'ye hoş geldin!</b> Your hub for <b>Chats</b>, <b>Documents</b>, <b>Research</b>, and <b>Archive</b> — search, sort and tidy!",
       placement: 'center-above',
       before: () => {
         // Force the modal box to fill its intended frame so the halo wraps the
@@ -5742,7 +5745,7 @@ const COMMANDS = {
       'new':         { handler: _cmdSessionNew,         alias: ['create','mkdir'], help: 'Create new chat',             usage: '/chats new [name]' },
       'delete':      { handler: _cmdSessionDelete,      alias: ['del','rm'],       help: 'Delete chat',                 usage: '/chats delete [id]' },
       'archive':     { handler: _cmdSessionArchive,     alias: ['tar'],            help: 'Archive chat',                usage: '/chats archive [id]' },
-      'rename':      { handler: _cmdSessionRename,      alias: ['mv'],             help: 'Rename current chat',         usage: '/chats rename Name' },
+      'rename':      { handler: _cmdSessionRename,      alias: ['mv'],             help: 'Geçerli sohbeti yeniden adlandır',         usage: '/chats rename Name' },
       'favorite':    { handler: _cmdSessionImportant,   alias: ['pin','important'], help: 'Mark as favorite',          usage: '/chats favorite' },
       'unfavorite':  { handler: _cmdSessionUnimportant, alias: ['unpin','unimportant'], help: 'Unmark favorite',       usage: '/chats unfavorite' },
       'fork':        { handler: _cmdSessionFork,        alias: ['cp'],             help: 'Fork chat (keep first N msgs)', usage: '/chats fork [N]' },
@@ -5761,18 +5764,19 @@ const COMMANDS = {
     help: 'Toggle features on/off',
     default: '_show',
     subs: {
-      'web':       { handler: _cmdToggleWeb,       alias: ['search','s','w'],  help: 'Toggle web search',       usage: '/toggle web' },
-      'bash':      { handler: _cmdToggleBash,      alias: ['b','shell'],       help: 'Toggle bash/shell',       usage: '/toggle bash' },
-      'research':  { handler: _cmdToggleResearch,  alias: ['r'],               help: 'Toggle deep research',    usage: '/toggle research' },
-      'doc':       { handler: _cmdToggleDoc,       alias: [],     help: 'Toggle document editor',  usage: '/toggle doc' },
+      'web':       { handler: _cmdToggleWeb,       alias: ['search','s','w'],  help: 'Web aramayı aç/kapat',       usage: '/toggle web' },
+      'bash':      { handler: _cmdToggleBash,      alias: ['b','shell'],       help: 'Bash/Shell aç/kapat',       usage: '/toggle bash' },
+      'rag':       { handler: _cmdToggleRag,       alias: [],                  help: 'RAG aç/kapat',              usage: '/toggle rag' },
+      'research':  { handler: _cmdToggleResearch,  alias: ['r'],               help: 'Deep research aç/kapat',    usage: '/toggle research' },
+      'doc':       { handler: _cmdToggleDoc,       alias: [],     help: 'Belge düzenleyiciyi aç/kapat',  usage: '/toggle doc' },
       'sidebar':   { handler: _cmdToggleSidebar,   alias: ['sb'], help: 'Cycle sidebar (full/mini/off)', usage: '/toggle sidebar [1|2|3]' },
-      '_show':     { handler: _cmdToggleShow,      alias: [],     help: 'Show all toggle states',  usage: '/toggle' }
+      '_show':     { handler: _cmdToggleShow,      alias: [],     help: 'Tüm toggle durumlarını göster',  usage: '/toggle' }
     }
   },
   workspace: {
     alias: ['ws'],
     category: 'Agent',
-    help: 'Set the folder the agent works in',
+    help: 'Agentın çalışacağı klasörü ayarla',
     handler: _cmdWorkspace,
     noUserBubble: true,
     usage: '/workspace [set <path> | clear | pick]',

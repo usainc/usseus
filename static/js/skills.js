@@ -361,7 +361,7 @@ function _auditMarks(sk) {
   return html;
 }
 
-// Audit verdict dot — removed at user request. The ✓ check-mark next to the
+// Denetle verdict dot — removed at user request. The ✓ check-mark next to the
 // confidence % still indicates a pass. Stub returns empty so the surrounding
 // header HTML still composes without changing other layout.
 function _auditDot(sk) { return ''; }
@@ -389,7 +389,7 @@ function _svg(paths, { fill = 'none', size = 13 } = {}) {
 }
 
 // Kebab dropdown for a collapsed skill card — same actions + icons as the
-// expanded footer (Publish/Unpublish · Edit · Delete).
+// expanded footer (Publish/Unpublish · Düzenle · Sil).
 function _openSkillMenu(btn, card, sk, name, isPublished) {
   document.querySelectorAll('.skill-kebab-menu').forEach(m => m.remove());
   const menu = document.createElement('div');
@@ -417,21 +417,21 @@ function _openSkillMenu(btn, card, sk, name, isPublished) {
   });
   menu.appendChild(selItem);
 
-  mk(_ICON.edit, 'Edit', {}, async () => {
+  mk(_ICON.edit, 'Düzenle', {}, async () => {
     if (!card.classList.contains('doclib-card-expanded')) await _expandSkillCard(card, name);
     _toggleSkillEdit(card, name);
   });
-  mk(_ICON.test, 'Test', {}, () => _testSkill(card, name));
-  // Audit kicks off the bulk audit-all loop (test → judge → fix → retry → demote).
-  mk(_ICON.test, 'Audit', {}, () => _auditAllSkills());
-  mk(_ICON.del, 'Delete', { danger: true }, () => _deleteSkill(name, card));
+  mk(_ICON.test, 'Test et', {}, () => _testSkill(card, name));
+  // Denetle kicks off the bulk audit-all loop (test → judge → fix → retry → demote).
+  mk(_ICON.test, 'Denetle', {}, () => _auditAllSkills());
+  mk(_ICON.del, 'Sil', { danger: true }, () => _deleteSkill(name, card));
 
-  // Mobile-only Cancel — mirrors the email/documents/brain popup pattern.
+  // Mobile-only İptal — mirrors the email/documents/brain popup pattern.
   // CSS hides `.dropdown-cancel-mobile` on desktop where outside-click
   // already dismisses cleanly.
   const cancelItem = document.createElement('button');
   cancelItem.className = 'skill-kebab-item dropdown-cancel-mobile';
-  cancelItem.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Cancel</span>';
+  cancelItem.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>İptal</span>';
   cancelItem.addEventListener('click', (e) => { e.stopPropagation(); menu.remove(); });
   menu.appendChild(cancelItem);
 
@@ -488,14 +488,14 @@ function _buildBuiltinCards() {
     // Warning banner — editing a built-in changes how the assistant uses a native tool.
     const warn = document.createElement('div');
     warn.className = 'skill-builtin-warn';
-    warn.innerHTML = '⚠ This is a built-in capability. Editing changes how the assistant is instructed to use this native tool — it can break or alter core behaviour. Use Revert to restore the shipped default.';
+    warn.innerHTML = '⚠ Bu yerleşik bir yetenektir. Düzenlemek, asistanın bu yerel aracı nasıl kullanacağını değiştirir ve temel davranışı bozabilir. Varsayılana dönmek için Geri al seçeneğini kullan.';
     preview.appendChild(warn);
     const pre = document.createElement('pre');
     pre.className = 'skill-md-pre';
     pre.textContent = '';  // filled on expand
     preview.appendChild(pre);
 
-    // Footer: Revert (left, only meaningful when overridden) · Edit/Save (right).
+    // Footer: Revert (left, only meaningful when overridden) · Düzenle/Kaydet (right).
     const actions = document.createElement('div');
     actions.className = 'doclib-card-expanded-actions';
 
@@ -507,7 +507,7 @@ function _buildBuiltinCards() {
 
     const editBtn = document.createElement('button');
     editBtn.className = 'doclib-card-text-btn doclib-card-action-btn';
-    editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit';
+    editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Düzenle';
     editBtn.addEventListener('click', (e) => { e.stopPropagation(); _toggleBuiltinEdit(card, b.name); });
 
     const rightGroup = document.createElement('div');
@@ -571,8 +571,8 @@ function _toggleBuiltinEdit(card, name) {
   if (pre) pre.style.display = 'none';
   preview.insertBefore(ta, preview.querySelector('.doclib-card-expanded-actions'));
   ta.focus();
-  const editBtn = [...preview.querySelectorAll('.doclib-card-action-btn')].find(b => /Edit|Save/.test(b.textContent));
-  if (editBtn) editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save';
+  const editBtn = [...preview.querySelectorAll('.doclib-card-action-btn')].find(b => /Düzenle|Kaydet/.test(b.textContent));
+  if (editBtn) editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Kaydet';
 }
 
 async function _saveBuiltinEdit(card, name) {
@@ -588,7 +588,7 @@ async function _saveBuiltinEdit(card, name) {
     uiModule.showToast('Built-in capability updated');
     builtinSkills = [];  // force reload of built-in list (refreshes "edited" badge)
     await loadSkills();
-  } catch (e) { uiModule.showError('Save failed: ' + e.message); }
+  } catch (e) { uiModule.showError('Kaydetme başarısız: ' + e.message); }
 }
 
 async function _revertBuiltin(name) {
@@ -636,7 +636,7 @@ function renderSkillsList() {
     const selectBtn = document.getElementById('skills-select-btn');
     if (selectBtn) selectBtn.disabled = true;
     if (_selectMode) _exitSelectMode();
-    container.innerHTML = `<div style="text-align:center;opacity:0.4;padding:24px 0;font-size:11px;">${loaded ? 'No skills yet, use agent for it to auto extract them.' : 'Loading…'}</div>`;
+    container.innerHTML = `<div style="text-align:center;opacity:0.4;padding:24px 0;font-size:11px;">${loaded ? 'Henüz yetenek yok. Agent kullandıkça otomatik çıkarılabilir.' : 'Yükleniyor…'}</div>`;
     return;
   }
 
@@ -644,7 +644,7 @@ function renderSkillsList() {
   if (selectBtn) selectBtn.disabled = false;
 
   // Library-style cards: a compact bar that expands in-place to show the
-  // SKILL.md, with a footer (Delete left; Edit / Run / Approve right).
+  // SKILL.md, with a footer (Sil left; Düzenle / Çalıştır / Approve right).
   // Reuses the proven .doclib-card / .doclib-card-preview /
   // .doclib-card-expanded-actions markup so the desktop+mobile expand +
   // footer behaviour matches the document/chat library exactly.
@@ -730,12 +730,12 @@ function renderSkillsList() {
 
     const delBtn = document.createElement('button');
     delBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-card-text-btn-danger';
-    delBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete';
+    delBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Sil';
     delBtn.addEventListener('click', (e) => { e.stopPropagation(); _deleteSkill(name, card); });
 
     const editBtn = document.createElement('button');
     editBtn.className = 'doclib-card-text-btn doclib-card-action-btn';
-    editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit';
+    editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Düzenle';
     editBtn.addEventListener('click', (e) => { e.stopPropagation(); _toggleSkillEdit(card, name); });
 
     const pubBtn = document.createElement('button');
@@ -751,12 +751,12 @@ function renderSkillsList() {
       pubBtn.addEventListener('click', (e) => { e.stopPropagation(); _setSkillStatus(name, 'published'); });
     }
 
-    // Test/audit this one skill — same action that's in the kebab, surfaced in
+    // Test et/audit this one skill — same action that's in the kebab, surfaced in
     // the footer too so it's not buried under the "⋯" menu.
     const testBtn = document.createElement('button');
     testBtn.className = 'doclib-card-text-btn doclib-card-action-btn';
-    testBtn.innerHTML = _svg(_ICON.test, { size: 11 }) + 'Test';
-    testBtn.title = 'Test this skill — run it + AI judge';
+    testBtn.innerHTML = _svg(_ICON.test, { size: 11 }) + 'Test et';
+    testBtn.title = 'Test et this skill — run it + AI judge';
     testBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       // Immediate visual feedback: previously the click looked like nothing
@@ -800,7 +800,7 @@ function renderSkillsList() {
       if (e.target.closest('button, input, textarea')) return;
       // While editing, a click on the card body (outside the textarea) must
       // NOT collapse the card — that silently discards unsaved edits. Only
-      // Save/Cancel exit edit mode.
+      // Kaydet/İptal exit edit mode.
       if (card.querySelector('.skill-md-editor')) return;
       if (_selectMode) {
         const cb = card.querySelector('.skill-select-cb');
@@ -1027,13 +1027,13 @@ async function _expandSkillCard(card, name) {
 }
 
 // Swap the read-only <pre> for an editable <textarea> (and back). The
-// Edit button toggles; a Save button commits via the markdown endpoint.
+// Düzenle button toggles; a Kaydet button commits via the markdown endpoint.
 function _toggleSkillEdit(card, name) {
   const preview = card.querySelector('.skill-card-preview');
   if (!preview) return;
   const existing = preview.querySelector('.skill-md-editor');
   if (existing) {
-    // Already editing — treat Edit as Save.
+    // Already editing — treat Düzenle as Kaydet.
     _saveSkillEdit(card, name);
     return;
   }
@@ -1046,9 +1046,9 @@ function _toggleSkillEdit(card, name) {
   if (pre) pre.style.display = 'none';
   preview.insertBefore(ta, preview.querySelector('.doclib-card-expanded-actions'));
   ta.focus();
-  // Flip the Edit button label to "Save".
-  const editBtn = [...preview.querySelectorAll('.doclib-card-action-btn')].find(b => /Edit|Save/.test(b.textContent));
-  if (editBtn) editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save';
+  // Flip the Düzenle button label to "Kaydet".
+  const editBtn = [...preview.querySelectorAll('.doclib-card-action-btn')].find(b => /Düzenle|Kaydet/.test(b.textContent));
+  if (editBtn) editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Kaydet';
 }
 
 async function _saveSkillEdit(card, name) {
@@ -1064,15 +1064,15 @@ async function _saveSkillEdit(card, name) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // Refresh the cached markdown so the preload/expand show the new text.
     _mdCache.set(name, ta.value);
-    uiModule.showToast('Saved');
+    uiModule.showToast('Kaydedildi');
     await loadSkills();  // re-render (frontmatter changes like name/status may have changed)
   } catch (e) {
-    uiModule.showError('Save failed: ' + e.message);
+    uiModule.showError('Kaydetme başarısız: ' + e.message);
   }
 }
 
 async function _deleteSkill(name, card = null) {
-  if (!(await uiModule.styledConfirm(`Delete skill "${name}"? This removes the SKILL.md.`, { confirmText: 'Delete', danger: true }))) return;
+  if (!(await uiModule.styledConfirm(`Yeteneği sil "${name}"? This removes the SKILL.md.`, { confirmText: 'Sil', danger: true }))) return;
   // Locate the card if the caller didn't hand one over, so we can collapse it
   // away gracefully (same fade+shrink as the document library) instead of
   // re-rendering the whole list.
@@ -1091,8 +1091,8 @@ async function _deleteSkill(name, card = null) {
       setTimeout(() => { if (card.parentElement) card.remove(); }, 400);
     }
     await loadSkills();
-    uiModule.showToast('Skill deleted');
-  } catch (e) { uiModule.showError('Delete failed: ' + e.message); }
+    uiModule.showToast('Yetenek silindi');
+  } catch (e) { uiModule.showError('Silme başarısız: ' + e.message); }
 }
 
 async function _setSkillStatus(name, status) {
@@ -1107,7 +1107,7 @@ async function _setSkillStatus(name, status) {
   } catch (e) { uiModule.showError('Update failed: ' + e.message); }
 }
 
-// ---- Test a skill (sandbox agent run + AI eval) ----
+// ---- Test et a skill (sandbox agent run + AI eval) ----
 
 async function _fetchTestStatus(name) {
   try {
@@ -1163,8 +1163,8 @@ async function _testSkill(card, name, force = false) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, endpoint_url }),
       });
-      if (!res.ok) { logEl.innerHTML = '<div class="skill-test-err">Test failed: HTTP ' + res.status + '</div>'; return; }
-    } catch (e) { logEl.innerHTML = '<div class="skill-test-err">Test failed: ' + (e.message || e) + '</div>'; return; }
+      if (!res.ok) { logEl.innerHTML = '<div class="skill-test-err">Test başarısız: HTTP ' + res.status + '</div>'; return; }
+    } catch (e) { logEl.innerHTML = '<div class="skill-test-err">Test başarısız: ' + (e.message || e) + '</div>'; return; }
     job = await _fetchTestStatus(name);
   }
 
@@ -1230,7 +1230,7 @@ function _applyVerdictToHeader(card, verdict) {
     inconclusive: 'var(--color-warning, #f0ad4e)',
     fail: 'var(--color-danger, #e06c75)',
   }[verdict];
-  // Audit dot removed at user request — strip any pre-existing one so the
+  // Denetle dot removed at user request — strip any pre-existing one so the
   // post-audit live update doesn't leave a stale dot from an old render.
   const header = card.querySelector('.skill-card-header');
   if (header) {
@@ -1276,7 +1276,7 @@ function _applyVerdictToHeader(card, verdict) {
       // styled like the other memory-cat-badges so it reads as a real chip.
       const span = document.createElement('span');
       span.className = 'memory-cat-badge skill-pill-verdict';
-      span.title = 'Audited: ' + verdict.replace(/_/g, ' ');
+      span.title = 'Denetlendi: ' + verdict.replace(/_/g, ' ');
       span.innerHTML = ICON + '<span>checked</span>';
       if (tint) {
         span.style.background = tint.bg;
@@ -1315,10 +1315,10 @@ function _renderTestVerdict(el, v, card, name) {
     '<div class="doclib-card-expanded-actions skill-eval-actions-wrap">' +
       '<button class="doclib-card-text-btn doclib-card-action-btn ' + approveCls + '" data-act="approve" title="' + approveTitle + '">' + approveLabel + '</button>' +
       '<div class="doclib-action-group"><div class="doclib-action-btn-row">' +
-        '<button class="doclib-card-text-btn doclib-card-action-btn" data-act="retry" title="Run the test again">Retry</button>' +
-        '<button class="doclib-card-text-btn doclib-card-action-btn" data-act="copy" title="Copy the run output + verdict">Copy</button>' +
-        '<button class="doclib-card-text-btn doclib-card-action-btn" data-act="edit">Edit</button>' +
-        '<button class="doclib-card-text-btn doclib-card-action-btn doclib-card-text-btn-danger" data-act="del"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete</button>' +
+        '<button class="doclib-card-text-btn doclib-card-action-btn" data-act="retry" title="Testi yeniden çalıştır">Tekrar dene</button>' +
+        '<button class="doclib-card-text-btn doclib-card-action-btn" data-act="copy" title="Kopyala the run output + verdict">Kopyala</button>' +
+        '<button class="doclib-card-text-btn doclib-card-action-btn" data-act="edit">Düzenle</button>' +
+        '<button class="doclib-card-text-btn doclib-card-action-btn doclib-card-text-btn-danger" data-act="del"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Sil</button>' +
       '</div></div>' +
     '</div>';
   _applyVerdictToHeader(card, verdict);
@@ -1352,7 +1352,7 @@ function _renderTestVerdict(el, v, card, name) {
   });
 }
 
-// ---- Audit all skills (autonomous: test → fix → retry → teacher → flag) ----
+// ---- Denetle all skills (autonomous: test → fix → retry → teacher → flag) ----
 
 let _auditPoll = null;
 let _auditSeenResults = 0;
@@ -1366,7 +1366,7 @@ function _confirmAuditSkills(label) {
       overlay.className = 'modal';
       overlay.innerHTML =
         '<div class="modal-content styled-confirm-box">' +
-          '<div class="modal-header"><h4>Audit Skills</h4></div>' +
+          '<div class="modal-header"><h4>Denetle Skills</h4></div>' +
           '<div class="modal-body">' +
             '<p id="skills-audit-confirm-msg"></p>' +
             '<label class="memory-bulk-check-all" style="margin-top:10px;display:inline-flex;align-items:center;gap:7px;">' +
@@ -1375,8 +1375,8 @@ function _confirmAuditSkills(label) {
             '</label>' +
           '</div>' +
           '<div class="modal-footer">' +
-            '<button id="skills-audit-confirm-cancel" class="confirm-btn confirm-btn-secondary">Cancel</button>' +
-            '<button id="skills-audit-confirm-ok" class="confirm-btn confirm-btn-primary">Audit</button>' +
+            '<button id="skills-audit-confirm-cancel" class="confirm-btn confirm-btn-secondary">İptal</button>' +
+            '<button id="skills-audit-confirm-ok" class="confirm-btn confirm-btn-primary">Denetle</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(overlay);
@@ -1386,7 +1386,7 @@ function _confirmAuditSkills(label) {
     const skip = overlay.querySelector('#skills-audit-skip-audited');
     const okBtn = overlay.querySelector('#skills-audit-confirm-ok');
     const cancelBtn = overlay.querySelector('#skills-audit-confirm-cancel');
-    msg.textContent = `Audit ${label}? Each is tested from top to bottom, then published or moved to draft using your auto-approve confidence threshold.`;
+    msg.textContent = `Denetle ${label}? Each is tested from top to bottom, then published or moved to draft using your auto-approve confidence threshold.`;
     skip.checked = true;
     overlay.classList.remove('hidden');
     overlay.style.display = '';
@@ -1444,9 +1444,9 @@ async function _auditAllSkills(opts = {}) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ scope: explicitNames ? 'selected' : 'all', names, skip_audited: confirmed.skipAudited }),
       });
-      if (!r.ok) { uiModule.showError('Audit failed to start (HTTP ' + r.status + ')'); return; }
+      if (!r.ok) { uiModule.showError('Denetim başlatılamadı (HTTP ' + r.status + ')'); return; }
       st = await _fetchAuditStatus();
-    } catch (e) { uiModule.showError('Audit failed: ' + (e.message || e)); return; }
+    } catch (e) { uiModule.showError('Denetim başarısız: ' + (e.message || e)); return; }
     _auditSeenResults = 0;
   }
   panel.classList.remove('hidden');
@@ -1529,7 +1529,7 @@ function _applyAuditResults(st) {
 }
 
 // Make the card currently being audited glow, so it's obvious which one the
-// "Audit now" run is processing. Pass null to clear all highlights.
+// "Denetle now" run is processing. Pass null to clear all highlights.
 function _highlightAuditCard(name) {
   document.querySelectorAll('.skill-card.skill-audit-active')
     .forEach(c => { c.classList.remove('skill-audit-active'); _setCardRunning(c, false); });
@@ -1559,17 +1559,17 @@ function _renderAuditPanel(panel, st) {
   const running = st.status === 'running';
   const cancelled = st.status === 'cancelled';
   const head = running
-    ? `Auditing ${done}/${total}${st.current ? ' — ' + esc(st.current) : ''}`
+    ? `Denetleing ${done}/${total}${st.current ? ' — ' + esc(st.current) : ''}`
     : cancelled
-      ? `Audit cancelled — ${done}/${total}`
-    : `Audit complete — ${total} skill${total === 1 ? '' : 's'}`;
+      ? `Denetle cancelled — ${done}/${total}`
+    : `Denetle complete — ${total} skill${total === 1 ? '' : 's'}`;
   panel.innerHTML =
     '<div class="skills-audit-head">' +
       '<span class="skills-audit-title-wrap" style="display:inline-flex;align-items:center;gap:8px;">' +
         '<span class="skills-audit-title">' + head + '</span>' +
       '</span>' +
       (running
-        ? '<button class="memory-toolbar-btn" data-act="audit-cancel">Cancel</button>'
+        ? '<button class="memory-toolbar-btn" data-act="audit-cancel">İptal</button>'
         : '<button class="memory-toolbar-btn" data-act="audit-close">Close</button>') +
     '</div>' +
     '<div class="skills-audit-bar"><div class="skills-audit-fill" style="width:' + pct + '%"></div></div>' +
@@ -1588,7 +1588,7 @@ function _renderAuditPanel(panel, st) {
   if (cancel) cancel.addEventListener('click', async (e) => {
     e.stopPropagation();
     cancel.disabled = true;
-    cancel.textContent = 'Cancelling...';
+    cancel.textContent = 'İptalling...';
     try {
       await fetch(`${API}/api/skills/audit-all/cancel`, { method: 'POST', credentials: 'same-origin' });
       const s = await _fetchAuditStatus();
@@ -1596,7 +1596,7 @@ function _renderAuditPanel(panel, st) {
       _highlightAuditCard(null);
     } catch {
       cancel.disabled = false;
-      cancel.textContent = 'Cancel';
+      cancel.textContent = 'İptal';
     }
   });
   const close = panel.querySelector('[data-act="audit-close"]');
@@ -1616,7 +1616,7 @@ function _enterSelectMode() {
   const bar = document.getElementById('skills-bulk-bar');
   const btn = document.getElementById('skills-select-btn');
   if (bar) bar.classList.remove('hidden');
-  if (btn) { btn.classList.add('active'); btn.innerHTML = _SKILLS_SELECT_BTN_X_SVG + 'Cancel'; }
+  if (btn) { btn.classList.add('active'); btn.innerHTML = _SKILLS_SELECT_BTN_X_SVG + 'İptal'; }
   _updateBulkBar();
   renderSkillsList();
 }
@@ -1646,7 +1646,7 @@ function _updateBulkBar() {
     const count = _selectedNonPassingSkills().length;
     delNonPassingBtn.disabled = count === 0;
     delNonPassingBtn.title = count
-      ? `Delete ${count} selected non-passing ${count === 1 ? 'skill' : 'skills'}`
+      ? `Sil ${count} selected non-passing ${count === 1 ? 'skill' : 'skills'}`
       : 'No selected non-passing skills';
   }
   // Approve is only meaningful when at least one selected skill is still a draft.
@@ -1671,8 +1671,8 @@ async function _bulkDelete() {
   if (!_selectedNames.size) return;
   const n = _selectedNames.size;
   const ok = await uiModule.styledConfirm(
-    `Delete ${n} ${n === 1 ? 'skill' : 'skills'}? This removes their SKILL.md files.`,
-    { confirmText: 'Delete', danger: true }
+    `Sil ${n} ${n === 1 ? 'skill' : 'skills'}? This removes their SKILL.md files.`,
+    { confirmText: 'Sil', danger: true }
   );
   if (!ok) return;
   let deleted = 0;
@@ -1693,7 +1693,7 @@ async function _bulkDelete() {
   if (deletedNames.length) await new Promise(resolve => setTimeout(resolve, 320));
   _exitSelectMode();
   await loadSkills();
-  uiModule.showToast(`Deleted ${deleted}`);
+  uiModule.showToast(`${deleted} silindi`);
 }
 
 async function _loadSkillApprovalThreshold() {
@@ -1729,8 +1729,8 @@ async function _bulkDeleteNonPassing() {
   const thresholdPct = Math.round(_skillApprovalThreshold * 100);
   const names = targets.map(sk => sk.name || sk.id).filter(Boolean);
   const ok = await uiModule.styledConfirm(
-    `Delete ${names.length} selected non-passing ${names.length === 1 ? 'skill' : 'skills'}? This removes duplicates, generic/irrelevant skills, failed audits, and anything below ${thresholdPct}%.`,
-    { confirmText: 'Delete non passing', danger: true }
+    `Sil ${names.length} selected non-passing ${names.length === 1 ? 'skill' : 'skills'}? This removes duplicates, generic/irrelevant skills, failed audits, and anything below ${thresholdPct}%.`,
+    { confirmText: 'Geçemeyenleri sil', danger: true }
   );
   if (!ok) return;
   let deleted = 0;
@@ -1752,7 +1752,7 @@ async function _bulkDeleteNonPassing() {
   if (deletedNames.length) await new Promise(resolve => setTimeout(resolve, 320));
   _exitSelectMode();
   await loadSkills();
-  uiModule.showToast(`Deleted ${deleted} non-passing`);
+  uiModule.showToast(`${deleted} geçemeyen yetenek silindi`);
 }
 
 async function _bulkApprove() {
@@ -1806,12 +1806,12 @@ async function _showSkillSource(name) {
       <div class="modal-header">
         <h4>SKILL.md — <code>${esc(name)}</code></h4>
         <span style="flex:1"></span>
-        <button class="memory-toolbar-btn" id="skill-save-btn">Save</button>
+        <button class="memory-toolbar-btn" id="skill-save-btn">Kaydet</button>
         <button class="close-btn" id="skill-md-close">✖</button>
       </div>
       <div class="modal-body" style="display:flex;flex-direction:column;gap:8px">
         <textarea id="skill-md-textarea" spellcheck="false" style="flex:1;min-height:50vh;width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);box-sizing:border-box"></textarea>
-        <p class="memory-desc" style="margin:0">Edit the frontmatter and body directly. Save replaces the file via PUT /api/skills/{name}.</p>
+        <p class="memory-desc" style="margin:0">Düzenle the frontmatter and body directly. Kaydet replaces the file via PUT /api/skills/{name}.</p>
       </div>
     </div>
   `;
@@ -1833,11 +1833,11 @@ async function _showSkillSource(name) {
         body: JSON.stringify({ markdown: ta.value }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      uiModule.showToast('Saved');
+      uiModule.showToast('Kaydedildi');
       wrap.remove();
       await loadSkills();
     } catch (e) {
-      uiModule.showError('Save failed: ' + e.message);
+      uiModule.showError('Kaydetme başarısız: ' + e.message);
     }
   });
 }
@@ -1862,10 +1862,10 @@ async function importSkillFromUrl() {
     if (input) input.value = '';
     await loadSkills();
     const name = data.skill?.name || 'skill';
-    uiModule.showToast(`Imported ${name} (${data.files || 1} file(s))`);
+    uiModule.showToast(`${name} içe aktarıldı (${data.files || 1} dosya)`);
     if (name) openSkill(name);
   } catch (err) {
-    uiModule.showError('Import failed: ' + err.message);
+    uiModule.showError('İçe aktarma başarısız: ' + err.message);
   } finally {
     if (btn) btn.disabled = false;
   }

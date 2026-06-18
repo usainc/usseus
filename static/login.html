@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
@@ -278,28 +278,28 @@
   <div class="error" id="error" role="alert" aria-live="assertive"></div>
 
   <form id="authForm" autocomplete="on">
-    <label for="username">Username</label>
+    <label for="username">Kullanıcı adı</label>
     <div class="pw-wrapper">
       <input id="username" name="username" type="text" required autofocus autocomplete="username">
-      <label class="remember-toggle" id="rememberToggle" title="Remember me">
-        <input type="checkbox" class="remember-check" id="remember" checked aria-label="Remember me">
+      <label class="remember-toggle" id="rememberToggle" title="Beni hatırla">
+        <input type="checkbox" class="remember-check" id="remember" checked aria-label="Beni hatırla">
         <span class="remember-dot" aria-hidden="true"></span>
       </label>
     </div>
 
-    <label for="password">Password</label>
+    <label for="password">Parola</label>
     <div class="pw-wrapper">
       <input id="password" name="password" type="password" required autocomplete="current-password">
-      <button type="button" class="pw-toggle" id="pwToggle" tabindex="-1" aria-label="Show password">
+      <button type="button" class="pw-toggle" id="pwToggle" tabindex="-1" aria-label="Parolayı göster">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>
       </button>
     </div>
 
     <div id="confirmGroup" style="display:none">
-      <label for="confirmPassword">Confirm Password</label>
+      <label for="confirmParola">Confirm Parola</label>
       <div class="pw-wrapper">
-        <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password">
-        <button type="button" class="pw-toggle" id="pwToggleConfirm" tabindex="-1" aria-label="Show password">
+        <input id="confirmParola" name="confirmParola" type="password" autocomplete="new-password">
+        <button type="button" class="pw-toggle" id="pwToggleConfirm" tabindex="-1" aria-label="Parolayı göster">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>
         </button>
       </div>
@@ -366,7 +366,7 @@
       submitBtn.innerHTML = '<span style="position:relative;top:1px;">Create Account</span>';
       toggleArea.style.display = 'block';
       toggleText.textContent = 'Already have an account? ';
-      toggleLink.textContent = 'Sign in';
+      toggleLink.textContent = 'Giriş yap';
       rememberToggle.style.display = 'none';
     } else {
       setupNote.style.display = 'none';
@@ -431,9 +431,9 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Invalid code');
-        if (!data.ok) throw new Error('Login failed');
+        if (!data.ok) throw new Error('Giriş failed');
         form._totpMode = false;
-        finishLogin();
+        finishGiriş();
       } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = 'block';
@@ -444,15 +444,15 @@
 
     // Validate confirm password for setup/signup
     if (mode === 'setup' || mode === 'signup') {
-      const confirm = document.getElementById('confirmPassword').value;
+      const confirm = document.getElementById('confirmParola').value;
       if (password !== confirm) {
-        errEl.textContent = 'Passwords do not match';
+        errEl.textContent = 'Parolas do not match';
         errEl.style.display = 'block';
         submitBtn.disabled = false;
         return;
       }
       if (password.length < policy.password_min_length) {
-        errEl.textContent = `Password must be at least ${policy.password_min_length} characters`;
+        errEl.textContent = `Parola must be at least ${policy.password_min_length} characters`;
         errEl.style.display = 'block';
         submitBtn.disabled = false;
         return;
@@ -465,7 +465,7 @@
       }
     }
 
-    // Setup or signup first
+    // Kurulum or signup first
     if (mode === 'setup' || mode === 'signup') {
       const endpoint = mode === 'setup' ? '/api/auth/setup' : '/api/auth/signup';
       try {
@@ -485,9 +485,9 @@
       }
     }
 
-    // Login (auto-login after setup/signup too)
+    // Giriş (auto-login after setup/signup too)
     const remember = document.getElementById('remember').checked;
-    function finishLogin() {
+    function finishGiriş() {
       const _rem = document.getElementById('remember').checked;
       if (_rem) localStorage.setItem('odysseus-last-user', username);
       else localStorage.removeItem('odysseus-last-user');
@@ -504,7 +504,7 @@
         sessionStorage.setItem('ody-prefetch-settings', JSON.stringify(sett));
       }).catch(() => {}).finally(() => { window.location.replace('/'); });
     }
-    async function doLogin(totpCode) {
+    async function doGiriş(totpCode) {
       const loginBody = { username, password, remember };
       if (totpCode) loginBody.totp_code = totpCode;
       const res = await fetch('/api/auth/login', {
@@ -514,11 +514,11 @@
         body: JSON.stringify(loginBody)
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Login failed');
+      if (!res.ok) throw new Error(data.detail || 'Giriş failed');
       return data;
     }
     try {
-      let data = await doLogin();
+      let data = await doGiriş();
       // 2FA required â€” show TOTP input
       if (data.requires_totp) {
         submitBtn.disabled = false;
@@ -535,7 +535,7 @@
         submitBtn.textContent = 'Verify';
         return;
       }
-      finishLogin();
+      finishGiriş();
     } catch (err) {
       errEl.textContent = err.message;
       errEl.style.display = 'block';
@@ -544,7 +544,7 @@
     }
   });
 
-  // Password show/hide toggles
+  // Parola show/hide toggles
   const eyeOpen = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const eyeClosed = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
 
@@ -557,12 +557,12 @@
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
       btn.innerHTML = show ? eyeOpen : eyeClosed;
-      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.setAttribute('aria-label', show ? 'Parolayı gizle' : 'Parolayı göster');
       inp.focus();
     });
   }
   wireToggle('pwToggle', 'password');
-  wireToggle('pwToggleConfirm', 'confirmPassword');
+  wireToggle('pwToggleConfirm', 'confirmParola');
 })();
 
 // Prevent login button and eye toggles from stealing focus on mobile (keeps keyboard open)

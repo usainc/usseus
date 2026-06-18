@@ -674,7 +674,7 @@ body.bg-pattern-sparkles {
       margin: 0;
       position: relative;
       box-sizing: border-box;
-      /* Allow hover labels (e.g. the rail-new-chat "New" tooltip) to extend
+      /* Allow hover labels (e.g. the rail-new-chat "Yeni" tooltip) to extend
          outside the 48px column. overflow:hidden was clipping them. */
       overflow: visible;
     }
@@ -1104,11 +1104,11 @@ body.bg-pattern-sparkles {
     }
     .rail-new-chat svg { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .rail-new-chat:hover svg { transform: rotate(90deg); }
-    /* A "New" label slides out from the right of the + as it spins, so users
+    /* A "Yeni" label slides out from the right of the + as it spins, so users
        discover what the icon does without needing the tooltip. */
     .rail-new-chat { position: relative; }
     .rail-new-chat::after {
-      content: 'New';
+      content: 'Yeni';
       position: absolute;
       left: 100%;
       top: 50%;
@@ -3627,7 +3627,7 @@ body.bg-pattern-sparkles {
     .msg-edit-save:hover { border-color:var(--color-save-green, #4caf50); color:var(--color-save-green, #4caf50); }
     .msg-edit-cancel:hover { border-color:var(--red); color:var(--red); }
 
-    /* Edited indicator — similar to stopped-indicator */
+    /* Düzenleed indicator — similar to stopped-indicator */
     .edited-indicator {
       color:var(--fg);
       margin-top:8px;
@@ -3750,11 +3750,11 @@ body.bg-pattern-sparkles {
       50%  { transform: scale(1.15); }
       100% { transform: scale(1); }
     }
-    /* Slim text-button variant: swap "Copy" → "✓ Copied" via the
+    /* Slim text-button variant: swap "Kopyala" → "✓ Kopyalandı" via the
        ::before content while still inheriting the green flash + pulse. */
-    pre.pre-compact .copy-code.copied::before { content: '✓ Copied'; }
+    pre.pre-compact .copy-code.copied::before { content: '✓ Kopyalandı'; }
 
-    /* Edit code button — positioned left of copy button */
+    /* Düzenle code button — positioned left of copy button */
     pre .edit-code {
       position:absolute; right:42px; top:6px;
       background:var(--bg); color:var(--fg);
@@ -3767,7 +3767,7 @@ body.bg-pattern-sparkles {
     pre:hover .edit-code { opacity:0.7; }
     pre .edit-code:hover { opacity:1; }
     /* When the edit-code button is in "save" mode (checkmark), use the
-       theme accent so it matches the EDITING outline + label that are
+       theme accent so it matches the DÜZENLENİYOR outline + label that are
        also accent-coloured — clearer that this is the confirm action. */
     pre .edit-code.active {
       opacity: 1;
@@ -3820,7 +3820,7 @@ body.bg-pattern-sparkles {
     }
     pre.editing code.editing { outline:none; cursor:text; }
     pre.editing::before {
-      content: 'EDITING';
+      content: 'DÜZENLENİYOR';
       position: absolute; top: 0; left: 0;
       padding: 2px 8px;
       font-size: 9px; font-weight: 700; letter-spacing: 0.5px;
@@ -3831,7 +3831,7 @@ body.bg-pattern-sparkles {
       pointer-events: none;
     }
 
-    /* Run code button — positioned left of edit button */
+    /* Çalıştır code button — positioned left of edit button */
     pre .run-code {
       position:absolute; right:78px; top:6px;
       background:var(--bg); color:var(--fg);
@@ -3845,9 +3845,9 @@ body.bg-pattern-sparkles {
     pre .run-code:hover { opacity:1; color:var(--hl-function, #61afef); border-color:var(--hl-function, #61afef); }
 
     /* Compact (single-line) code blocks: slim buttons so the row doesn't
-       double the height of a 1-line bash. Copy is text ("Copy" → "✓ Copied"),
-       Run and Edit keep their icons but at smaller sizes. Edit swaps to
-       a "Save" text label when its .active state is on. */
+       double the height of a 1-line bash. Kopyala is text ("Kopyala" → "✓ Kopyalandı"),
+       Çalıştır and Düzenle keep their icons but at smaller sizes. Düzenle swaps to
+       a "Kaydet" text label when its .active state is on. */
     pre.pre-compact { padding-right: 200px; min-height: 0; }
     pre.pre-compact .copy-code,
     pre.pre-compact .edit-code,
@@ -3859,7 +3859,7 @@ body.bg-pattern-sparkles {
       line-height: 20px;
       top: 3px;
     }
-    /* Copy: text-only, hide SVG */
+    /* Kopyala: text-only, hide SVG */
     pre.pre-compact .copy-code {
       width: auto;
       padding: 0 8px;
@@ -3867,9 +3867,9 @@ body.bg-pattern-sparkles {
       gap: 0;
     }
     pre.pre-compact .copy-code svg { display: none; }
-    pre.pre-compact .copy-code::before { content: 'Copy'; }
-    pre.pre-compact .copy-code.copied::before { content: '✓ Copied'; }
-    /* Edit: icon + "Edit" label, swap to "Save" when editing */
+    pre.pre-compact .copy-code::before { content: 'Kopyala'; }
+    pre.pre-compact .copy-code.copied::before { content: '✓ Kopyalandı'; }
+    /* Düzenle: icon + "Düzenle" label, swap to "Kaydet" when editing */
     pre.pre-compact .edit-code {
       width: auto;
       padding: 0 8px 0 6px;
@@ -3877,9 +3877,9 @@ body.bg-pattern-sparkles {
       right: 64px;
     }
     pre.pre-compact .edit-code svg { width: 12px; height: 12px; }
-    pre.pre-compact .edit-code::after { content: 'Edit'; }
-    pre.pre-compact .edit-code.active::after { content: 'Save'; }
-    /* Run: icon + "Run" label */
+    pre.pre-compact .edit-code::after { content: 'Düzenle'; }
+    pre.pre-compact .edit-code.active::after { content: 'Kaydet'; }
+    /* Çalıştır: icon + "Çalıştır" label */
     pre.pre-compact .run-code {
       width: auto;
       padding: 0 8px 0 6px;
@@ -3887,7 +3887,7 @@ body.bg-pattern-sparkles {
       right: 126px;
     }
     pre.pre-compact .run-code svg { width: 12px; height: 12px; }
-    pre.pre-compact .run-code::after { content: 'Run'; }
+    pre.pre-compact .run-code::after { content: 'Çalıştır'; }
     /* Bottom-positioned slim buttons (when pre is near the top of the
        viewport, the existing JS toggles .bottom to flip them down). */
     pre.pre-compact .copy-code.bottom,
@@ -3945,7 +3945,7 @@ body.bg-pattern-sparkles {
       color: var(--accent-primary, var(--red));
     }
     /* Reserve room on the right so the output text doesn't slide under
-       either the Copy pill or the Close X. Applies to both the chat run
+       either the Kopyala pill or the Close X. Applies to both the chat run
        panel AND the document panel (doc-run-output reuses the same children). */
     .code-runner-output,
     .doc-run-output { padding-right: 110px; }
@@ -6678,7 +6678,7 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
         height: 100vh !important;
         height: 100dvh !important;
         /* Reserve the iOS home-indicator / bottom-bar strip so an expanded
-           skill card's footer (Delete / Edit / Run) isn't hidden under it.
+           skill card's footer (Delete / Düzenle / Çalıştır) isn't hidden under it.
            dvh already excludes the URL bar; this handles the safe area. */
         padding-bottom: env(safe-area-inset-bottom, 0px) !important;
       }
@@ -6789,7 +6789,7 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
       /* The skills modal carries an extra toolbar row (search/sort/select +
          bulk bar) the doc/email libraries don't, so the shared 82dvh preview
          min-height overflowed here and pushed the expanded footer (Delete /
-         Edit / Run) off the bottom of the screen. Let flexbox size it from
+         Düzenle / Çalıştır) off the bottom of the screen. Let flexbox size it from
          the resolved card height instead, so the footer always pins inside
          the visible area. */
       #memory-modal .doclib-card.doclib-card-expanded .doclib-card-preview {
@@ -7516,7 +7516,7 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
       #compare-add-btn {
         padding: 3px 6px;
       }
-      /* Save space so the header buttons fit on one row: tighter padding +
+      /* Kaydet space so the header buttons fit on one row: tighter padding +
          smaller labels (icons kept full size). (Score now lives in the vote bar.) */
       .compare-header-bar button { padding: 3px 5px !important; }
       .compare-header-bar #compare-check-btn > span,
@@ -10026,7 +10026,7 @@ details a:hover {
   margin: 0 !important;
   white-space: nowrap;
   /* Uniform width so the trailing button column matches between the select
-     row (+ New) and the name row (Reset) — that keeps the select and the
+     row (+ Yeni) and the name row (Reset) — that keeps the select and the
      name input the same width, since both fields flex:1 into the leftover. */
   min-width: 64px;
   text-align: center;
@@ -10960,7 +10960,7 @@ textarea.memory-add-input {
   outline: none;
 }
 
-/* Edit row: text input + category select side by side */
+/* Düzenle row: text input + category select side by side */
 .memory-edit-row {
   display: flex;
   gap: 4px;
@@ -11686,7 +11686,7 @@ textarea.memory-add-input {
   to   { opacity: 0.85; transform: translateY(-50%) translateX(0); }
 }
 
-/* Copy / Export split button — main click copies, the caret opens the export menu. */
+/* Kopyala / Export split button — main click copies, the caret opens the export menu. */
 .doc-split-btn {
   display: inline-flex;
   align-items: stretch;
@@ -11722,7 +11722,7 @@ textarea.memory-add-input {
   color: var(--fg) !important;
 }
 
-/* Editor pane — body-level flex sibling */
+/* Düzenleor pane — body-level flex sibling */
 .doc-editor-pane {
   flex: 1;
   min-width: 0;
@@ -11865,7 +11865,7 @@ textarea.memory-add-input {
    italic so it reads as a placeholder, and non-interactive so clicking it
    can't hit the tab handlers (it has no data-doc-id). */
 .doc-tab.doc-tab-ghost {
-  /* New, not-yet-saved doc tab. It already carries .active, so it shows the
+  /* Yeni, not-yet-saved doc tab. It already carries .active, so it shows the
      accent underline like any active tab — that's all we want. The old dashed
      border + italic/dim "pending" styling looked weird, so they're gone. */
   pointer-events: none;
@@ -11944,7 +11944,7 @@ textarea.memory-add-input {
   transition: opacity 0.12s;
 }
 .doc-tab-close:hover { opacity: 1; }
-/* Mobile-only footer (Close + Copy); hidden on desktop and in email mode. */
+/* Mobile-only footer (Close + Kopyala); hidden on desktop and in email mode. */
 .doc-mobile-footer { display: none; }
 .doc-tab-new {
   background: none;
@@ -11999,7 +11999,7 @@ textarea.memory-add-input {
   background: #fff;
 }
 
-/* ---- Editor header ---- */
+/* ---- Düzenleor header ---- */
 .doc-editor-header {
   display: flex;
   align-items: center;
@@ -12114,7 +12114,7 @@ textarea.memory-add-input {
   100% { box-shadow: inset 0 0 0 2px transparent; }
 }
 
-/* In the doc footer the type picker sits next to the accent Copy/Export split —
+/* In the doc footer the type picker sits next to the accent Kopyala/Export split —
    match its 28px height and 6px radius so the right-hand controls line up. */
 .doc-actions-footer #doc-language-select {
   height: 28px;
@@ -12231,7 +12231,7 @@ textarea.memory-add-input {
 :root.light .doc-language-select {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232b2b2b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 15 12 9 18 15'/></svg>");
 }
-/* New-tab "+" spins on hover, like the library sidebar "+". */
+/* Yeni-tab "+" spins on hover, like the library sidebar "+". */
 .doc-tab-new svg { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .doc-tab-new:hover svg { transform: rotate(180deg) scale(1.15); }
 
@@ -12324,7 +12324,7 @@ textarea.memory-add-input {
 .doc-overflow-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .doc-overflow-item svg { flex-shrink: 0; opacity: 0.5; }
 
-/* Markdown Edit/Preview two-icon switch — segmented, styled to match the Copy
+/* Markdown Düzenle/Preview two-icon switch — segmented, styled to match the Kopyala
    split button. The active half gets a static highlight (no sliding). */
 .md-view-toggle {
   display: inline-flex;
@@ -12386,7 +12386,7 @@ textarea.memory-add-input {
   .email-more-menu .dropdown-item-compact { padding: 9px 12px; font-size: 13px; }
 
   /* The doc footer is tight once the run/preview toggle joins it, so on mobile
-     go icon-only for Close, Undo & Copy (their icons are clear).
+     go icon-only for Close, Undo & Kopyala (their icons are clear).
      font-size:0 drops the text node next to the SVG (the SVG has fixed w/h, so
      it's unaffected). Slightly narrower type picker buys a little more room. */
   #doc-actions-footer #doc-undo-btn span,
@@ -12397,7 +12397,7 @@ textarea.memory-add-input {
   #doc-email-actions #doc-email-discard-btn { gap: 0; padding: 0 9px; }
   #doc-actions-footer #doc-footer-copy-btn { gap: 0; padding: 0 13px; font-size: 0; }
   /* In reply mode the button carries a "Reply" label that should stay visible
-     (the icon-only treatment above is only for the plain Copy action). */
+     (the icon-only treatment above is only for the plain Kopyala action). */
   #doc-actions-footer #doc-footer-copy-btn[data-mode="reply"] { gap: 5px; padding: 0 13px; font-size: 12px; }
   #doc-actions-footer #doc-language-select { width: 80px; }
 }
@@ -12683,7 +12683,7 @@ textarea.memory-add-input {
 }
 .doc-find-nav:hover, .doc-find-close:hover { opacity: 1; background: color-mix(in srgb, var(--fg) 10%, transparent); }
 
-/* Editor — highlighted overlay + transparent textarea.
+/* Düzenleor — highlighted overlay + transparent textarea.
    Lock the editor wrap to a fixed text-column width, centered horizontally
    in the doc pane. This eliminates wrap-related drift bugs as a class:
    the textarea + overlay always have the same available width regardless
@@ -13683,7 +13683,7 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
     width: 14px !important;
     height: 14px !important;
   }
-  /* Footer is identical to desktop now, so the separate mobile Close/Copy
+  /* Footer is identical to desktop now, so the separate mobile Close/Kopyala
      footer is dropped and the per-tab × stays (matching desktop). */
   .doc-mobile-footer { display: none !important; }
   .doc-tab-new {
@@ -13721,7 +13721,7 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
     -webkit-overflow-scrolling: touch;
   }
   /* The toolbar's padding-left is forced to 0 by the hamburger rules, so give
-     the Edit/Preview toggle its own left margin to clear the screen edge +
+     the Düzenle/Preview toggle its own left margin to clear the screen edge +
      the 18px mask fade. Margin isn't overridden by those !important paddings. */
   .doc-md-toolbar .md-view-toggle { margin-left: 8px; }
   .doc-md-toolbar button {
@@ -15124,14 +15124,14 @@ span[id$="-logo"] svg:not([width]) {
 }
 
 /* ── Mobile compose FAB (email) ──
-   Replaces the top-right "New" button on phones with a round mail-icon button
+   Replaces the top-right "Yeni" button on phones with a round mail-icon button
    bottom-right that collapses to a circle while the list scrolls and springs
-   back out to "New" when scrolling stops. Desktop is unchanged. */
+   back out to "Yeni" when scrolling stops. Desktop is unchanged. */
 .email-lib-fab { display: none; }
 @media (max-width: 768px) {
   /* The absolute FAB anchors to the email panel card. */
   #email-lib-modal .admin-card { position: relative; }
-  /* Hide the toolbar "New" button — the FAB is the mobile entry point. */
+  /* Hide the toolbar "Yeni" button — the FAB is the mobile entry point. */
   #email-lib-compose-btn { display: none; }
 
   #email-lib-modal .email-lib-fab {
@@ -15939,7 +15939,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     max-height: none !important;
     min-height: 0 !important;
   }
-  /* Running tmux output: cap how tall an expanded card gets (a long-lived job
+  /* Çalıştırning tmux output: cap how tall an expanded card gets (a long-lived job
      can leave thousands of lines) so it doesn't balloon, but keep its own
      scroll so you can read it. Outputs default collapsed on mobile now, so
      you're usually looking at one expanded card at a time — no wall of nested
@@ -16382,7 +16382,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 }
 /* Delete + Archive pin to the left of the actions row; the
    `margin-right: auto` on the last left-side button (Archive) pushes
-   Copy + Open to the right. Delete sits furthest left. */
+   Kopyala + Open to the right. Delete sits furthest left. */
 .doclib-chat-archive-btn { margin-right: auto; }
 .doclib-chat-archive-btn:hover,
 .doclib-chat-discuss-btn:hover,
@@ -16747,7 +16747,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 }
 
 /* A test is running for this skill — the app's whirlpool spinner is injected
-   next to the name from JS (see _setCardRunning) so the collapsed/folded card
+   next to the name from JS (see _setCardÇalıştırning) so the collapsed/folded card
    still makes it obvious work is in progress. */
 /* Collapsed bar shows the kebab menu; expanded shows an up-chevron to
    collapse. (Toggled by the .doclib-card-expanded class.) */
@@ -17268,7 +17268,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   max-height: 92vh;
   font-size: 12px;
 }
-/* While the Edit tab is active the editor needs a *definite* height so
+/* While the Düzenle tab is active the editor needs a *definite* height so
    the right-side tool panel (`.ge-right-panel { overflow-y:auto }`)
    scrolls INTERNALLY. Without this the modal only has `max-height`, so
    `.gallery-editor { height:100% }` can't resolve — the editor grows to
@@ -19186,7 +19186,7 @@ body.gallery-selecting .gallery-dl-btn,
   opacity: 1;
 }
 
-/* Running tab sections */
+/* Çalıştırning tab sections */
 .cookbook-saved-section,
 .cookbook-serve-section,
 .cookbook-dl-section {
@@ -19198,7 +19198,7 @@ body.gallery-selecting .gallery-dl-btn,
 /* Divider between server-group sections in the Active tab so the
    transition between e.g. local + remote-host server blocks reads
    visually instead of running into each other. */
-.cookbook-group[data-backend-group="Running"] > [class*="cookbook-server-section-"] + [class*="cookbook-server-section-"] {
+.cookbook-group[data-backend-group="Çalıştırning"] > [class*="cookbook-server-section-"] + [class*="cookbook-server-section-"] {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
@@ -19336,9 +19336,9 @@ body.gallery-selecting .gallery-dl-btn,
   justify-content: flex-end;
   margin-bottom: 4px;
 }
-/* When the Save split sits inside Row 1 (next to GPUs), align it with the
+/* When the Kaydet split sits inside Row 1 (next to GPUs), align it with the
    input baseline (the row's grid cells stretch top-down; without this the
-   Save buttons sit above the GPU button group). */
+   Kaydet buttons sit above the GPU button group). */
 .hwfit-serve-row .cookbook-serve-slots {
   align-self: end;
   margin-bottom: 4px;
@@ -19363,8 +19363,8 @@ body.gallery-selecting .gallery-dl-btn,
   transition: all 0.15s;
 }
 .cookbook-slot-btn:hover { opacity: 0.9; border-color: var(--fg-muted); }
-/* Saved-configs split button: "Save" + dropdown-arrow joined into one control,
-   but each segment keeps its own style — Save uses the filled accent
+/* Kaydetd-configs split button: "Kaydet" + dropdown-arrow joined into one control,
+   but each segment keeps its own style — Kaydet uses the filled accent
    "Done"-button look; the arrow stays a subtle outlined menu trigger. */
 .cookbook-saved-split { gap: 0; }
 .cookbook-saved-save,
@@ -19623,18 +19623,18 @@ body.gallery-selecting .gallery-dl-btn,
 .hwfit-serve-row-core {
   grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
 }
-/* Save / saved-config split aligned to the right end of Row 1 and
+/* Kaydet / saved-config split aligned to the right end of Row 1 and
    nudged up 4px so it sits flush with the rest of the row. */
 .hwfit-serve-row .cookbook-serve-slots {
   justify-self: end;
   position: relative;
   top: -4px;
 }
-/* The Settings label wraps the Save split — right-align its title text
-   so the word "Settings" sits above the right-aligned Save button
+/* The Settings label wraps the Kaydet split — right-align its title text
+   so the word "Settings" sits above the right-aligned Kaydet button
    instead of floating off to the left of its grid cell. 8px right
    padding now (16px → 8px) per follow-up tweak, brings the title back
-   over the actual Save button instead of overshooting it. */
+   over the actual Kaydet button instead of overshooting it. */
 .hwfit-serve-row label:has(> .cookbook-serve-slots) {
   text-align: right;
   padding-right: 8px;
@@ -19685,7 +19685,7 @@ body.gallery-selecting .gallery-dl-btn,
   letter-spacing: 0;
   opacity: 0.9;
 }
-/* Editor-style slider (same look as the gallery editor sliders): thin pill
+/* Düzenleor-style slider (same look as the gallery editor sliders): thin pill
    rail that fattens on interaction, circular red thumb that grows on hover. */
 .hwfit-ctx-control input[type="range"] {
   width: 64px;
@@ -20051,14 +20051,14 @@ body.gallery-selecting .gallery-dl-btn,
   z-index: 10000;
 }
 
-/* Launch-command textarea wrapper — Copy pill floats at the top-right
+/* Launch-command textarea wrapper — Kopyala pill floats at the top-right
    corner of the field (chat run-output pattern). */
 .hwfit-serve-cmd-wrap {
   position: relative;
 }
 .hwfit-serve-cmd-wrap .hwfit-serve-cmd {
   /* Just enough breathing room so a cursor at line-end doesn't actually
-     touch the Copy icon — text otherwise uses the full width of the box. */
+     touch the Kopyala icon — text otherwise uses the full width of the box. */
   padding-right: 32px;
 }
 .hwfit-serve-copy-inline {
@@ -20125,7 +20125,7 @@ body.gallery-selecting .gallery-dl-btn,
 .cookbook-task-retry:hover { color: var(--color-warning, #f0ad4e); }
 .cookbook-task-kill:hover { color: var(--color-error, var(--warn)); }
 
-/* Serve "Edit command" modal */
+/* Serve "Düzenle command" modal */
 .cookbook-edit-overlay {
   position: fixed; inset: 0; z-index: 10000;
   background: rgba(0,0,0,0.5);
@@ -20167,7 +20167,7 @@ body.gallery-selecting .gallery-dl-btn,
   border-color: var(--accent) !important;
 }
 
-/* Running tasks */
+/* Çalıştırning tasks */
 /* Each running task is a real card with a left accent stripe coloured by
    status, instead of an invisible divider against bg. */
 .cookbook-task {
@@ -20192,7 +20192,7 @@ body.gallery-selecting .gallery-dl-btn,
 .cookbook-task:has(.cookbook-task-queued)  { border-left-color: var(--color-warning, #f0ad4e); }
 
 /* Serve crashed / unreachable — full red frame so a dead server in the
-   Running tab is obvious at a glance (mirrors the endpoint health dot). */
+   Çalıştırning tab is obvious at a glance (mirrors the endpoint health dot). */
 .cookbook-task.cookbook-task-unreachable,
 .cookbook-task[data-type="serve"][data-status="error"],
 .cookbook-task[data-type="serve"][data-status="crashed"] {
@@ -20663,7 +20663,7 @@ body.gallery-selecting .gallery-dl-btn,
   .cookbook-saved-name { font-size: 14px; }
   .cookbook-saved-host { font-size: 12px; }
   .cookbook-slot-btn { font-size: 13px; }
-  /* The serve-panel "Save" split button reads larger than the surrounding
+  /* The serve-panel "Kaydet" split button reads larger than the surrounding
      controls (it's also bold) — knock it down so it matches the row. */
   .cookbook-saved-save,
   .cookbook-saved-arrow { font-size: 11px; }
@@ -20829,7 +20829,7 @@ body.gallery-selecting .gallery-dl-btn,
   border-color: var(--red);
 }
 
-/* Instance / Save buttons */
+/* Instance / Kaydet buttons */
 .cookbook-add-instance-btn,
 .cookbook-save-btn {
   background: transparent;
@@ -20854,7 +20854,7 @@ body.gallery-selecting .gallery-dl-btn,
 .cookbook-remove-instance-btn:hover { color: var(--red); }
 
 /* Preset chips */
-/* Saved card styling */
+/* Kaydetd card styling */
 .cookbook-saved-card .cookbook-card-desc {
   font-size: 11px;
   color: color-mix(in srgb, var(--fg) 50%, transparent);
@@ -21048,7 +21048,7 @@ body.gallery-selecting .gallery-dl-btn,
   border-color: var(--color-error);
   background: color-mix(in srgb, var(--color-error) 12%, transparent);
 }
-/* Icons on the left of diagnosis action buttons (Retry / Copy / Edit / etc.). */
+/* Icons on the left of diagnosis action buttons (Retry / Kopyala / Düzenle / etc.). */
 .cookbook-diag-btn,
 .cookbook-diag-menu button {
   display: inline-flex;
@@ -21302,7 +21302,7 @@ body.gallery-selecting .gallery-dl-btn,
   background-position: right 6px center;
   padding-right: 18px;
 }
-/* Each server is its own card block (mirrors the Running tab's task cards):
+/* Each server is its own card block (mirrors the Çalıştırning tab's task cards):
    full border + accent left-rail + rounded corners + subtle fill, spaced. */
 .cookbook-server-entry {
   margin-bottom: 8px;
@@ -21381,9 +21381,9 @@ body.gallery-selecting .gallery-dl-btn,
   top: -3px;
 }
 /* The "+" glyph in the Servers-header "+ Add" button, nudged up 1px (scoped so
-   the shared calendar +New pill is unaffected). */
+   the shared calendar +Yeni pill is unaffected). */
 #cookbook-server-add .cal-add-plus { position: relative; top: -1px; }
-/* Save button on a new server entry — same shape as Delete, accent-colored;
+/* Kaydet button on a new server entry — same shape as Delete, accent-colored;
    turns green once saved. */
 .cookbook-server-save-btn {
   width: auto;
@@ -21398,7 +21398,7 @@ body.gallery-selecting .gallery-dl-btn,
   white-space: nowrap;
 }
 .cookbook-server-save-btn:hover { background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent); }
-/* Cancel (discard a new server) — same shape/size as Save, muted. */
+/* Cancel (discard a new server) — same shape/size as Kaydet, muted. */
 .cookbook-server-cancel-btn {
   width: auto;
   padding: 2px 8px;
@@ -21963,7 +21963,7 @@ body.gallery-selecting .gallery-dl-btn,
   padding: 5px 7px;
 }
 
-/* ── Saved presets ── */
+/* ── Kaydetd presets ── */
 .hwfit-preset {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px;
   border: 1px solid var(--border); border-radius: 6px; font-size: 11px;
@@ -22256,7 +22256,7 @@ body.gallery-selecting .gallery-dl-btn,
   animation: welcome-name-reveal 0.55s cubic-bezier(0.34, 1.32, 0.55, 1) both;
 }
 /* Hold the welcome-screen entrance animations until the app has finished its
-   initial load (fonts loaded + layout settled). Running them mid-load made the
+   initial load (fonts loaded + layout settled). Çalıştırning them mid-load made the
    splash jump/flicker as the page reflowed ("haywire"). Until body.welcome-ready
    is set by JS, the splash sits in its final, static state (no flash, since the
    non-animated state IS the resting state); adding the class then plays the
@@ -22494,7 +22494,7 @@ body:not(.welcome-ready) #welcome-screen {
 /* Per-account prefix in fan-out results — e.g. "[Default] No recent emails"
    becomes a compact accent chip + plain message. Makes multi-account activity
    rows readable instead of a bracket soup. */
-/* Running / queued status line in the Activity tab — whirlpool + label. */
+/* Çalıştırning / queued status line in the Activity tab — whirlpool + label. */
 .task-log-running {
   display: inline-flex;
   align-items: center;
@@ -22504,7 +22504,7 @@ body:not(.welcome-ready) #welcome-screen {
 }
 .task-log-running-label { font-style: normal; }
 
-/* New right-side placement: "Running <whirlpool>" sits where the timestamp
+/* Yeni right-side placement: "Çalıştırning <whirlpool>" sits where the timestamp
    normally would, on the head row's right edge. */
 .task-log-running-inline {
   display: inline-flex;
@@ -23989,7 +23989,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Gallery Editor
+   Gallery Düzenleor
    ═══════════════════════════════════════════════════════════ */
 
 /* Tab bar */
@@ -24112,7 +24112,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   opacity: 0.85;
 }
 .gallery-tab.active .gallery-tab-icon { opacity: 1; }
-/* Close × on the Edit tab — appears on hover. */
+/* Close × on the Düzenle tab — appears on hover. */
 .gallery-tab-close {
   display: inline-flex;
   align-items: center;
@@ -24134,10 +24134,10 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 }
 .gallery-tab:hover .gallery-tab-close,
 .gallery-tab.active .gallery-tab-close { opacity: 0.65; }
-/* Hide the close × entirely on the Edit tab when there's no edit open. */
+/* Hide the close × entirely on the Düzenle tab when there's no edit open. */
 .gallery-tab[data-tab="editor"]:not(.has-edit) .gallery-tab-close { display: none !important; }
 .gallery-tab-close:hover { opacity: 1 !important; background: color-mix(in srgb, var(--red) 25%, transparent); color: var(--red); }
-/* Inline rename input shown when the Edit tab is double-clicked. */
+/* Inline rename input shown when the Düzenle tab is double-clicked. */
 .gallery-tab-rename-input {
   background: var(--bg);
   border: 1px solid var(--red);
@@ -24268,7 +24268,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 }
 .gallery-album-card-add:hover { opacity: 1; }
 
-/* Edit-tab empty state — shown before any image is loaded. */
+/* Düzenle-tab empty state — shown before any image is loaded. */
 .gallery-editor-landing {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px;
@@ -24351,7 +24351,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 }
 .gallery-editor-template-select:hover { border-color: var(--red); }
 .gallery-editor-template-select:focus { outline: none; border-color: var(--red); }
-/* Saved-drafts grid on the editor landing. Surfaces every persisted
+/* Kaydetd-drafts grid on the editor landing. Surfaces every persisted
    in-progress project so the user can resume without re-opening the
    original photo. Each card: thumbnail + name + last-saved hint + ×. */
 .gallery-editor-drafts {
@@ -24526,7 +24526,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 }
 .gallery-editor-draft-card:hover .gallery-editor-draft-delete { opacity: 1; }
 .gallery-editor-draft-delete:hover { background: var(--red); }
-/* Editor layout */
+/* Düzenleor layout */
 .gallery-editor {
   display: flex;
   flex-direction: column;
@@ -24646,7 +24646,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   margin: 0 4px;
 }
 
-/* Editor body (toolbar + canvas + panel) */
+/* Düzenleor body (toolbar + canvas + panel) */
 .ge-editor-body {
   display: flex;
   flex: 1;
@@ -25473,7 +25473,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 /* When the value chip is pulled out of its label and placed AFTER the
-   slider (see DOM transform in galleryEditor.js init), it sits on the
+   slider (see DOM transform in galleryDüzenleor.js init), it sits on the
    row's right edge and naturally shortens the slider's flex space. */
 .ge-eraser-row > span[id$="-label"].ge-slider-value {
   flex: 0 0 auto;
@@ -26087,7 +26087,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   background: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
-/* Detail-header heart toggle — sits next to the icon Edit button. */
+/* Detail-header heart toggle — sits next to the icon Düzenle button. */
 .gallery-detail-fav-header { opacity: 0.7; transition: opacity 0.15s, color 0.15s; }
 .gallery-detail-fav-header:hover { opacity: 1; }
 .gallery-detail-fav-header.active { color: var(--red); opacity: 1; }
@@ -26541,7 +26541,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   color: var(--accent, var(--red));
   font-weight: 600;
 }
-/* Wand New / + Add / − Subtract segmented toggle. */
+/* Wand Yeni / + Add / − Subtract segmented toggle. */
 .ge-wand-mode-btn {
   flex: 1 1 0;
   font-size: 11px;
@@ -26578,7 +26578,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   font-weight: 600;
 }
 /* Top-bar buttons (undo/redo, zoom +/-, Fit, 1:1, Resize, Edge, Import,
-   Download, Save) — visually their glyphs sit too low compared to the
+   Download, Kaydet) — visually their glyphs sit too low compared to the
    surrounding labels, so shift contents up 2 px via asymmetric padding. */
 /* Visually the buttons sit lower than the surrounding text labels on the
    topbar. Keep the box padding symmetric but lift the whole box 2 px so it
@@ -26674,7 +26674,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 /* Delete (×) button glyph baseline reads even lower than the visibility
    icon — push it up an extra 2 px so it visually centers. */
 .ge-layer-btn.danger { top: -4px; }
-/* Save / Save as new / Download dropdown anchored to the primary Save
+/* Kaydet / Kaydet as new / Download dropdown anchored to the primary Kaydet
    button in the topbar. */
 .ge-save-wrap { position: relative; display: inline-block; }
 .ge-save-menu {
@@ -26700,7 +26700,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
 }
 
 /* Resize and Edge popups in the topbar — same anchored-dropdown pattern as
-   the Save menu. Resize lists preset canvas sizes; Edge is a tiny form.
+   the Kaydet menu. Resize lists preset canvas sizes; Edge is a tiny form.
    Image + Filter menus reuse the same chrome. */
 .ge-resize-wrap,
 .ge-edge-wrap,
@@ -26868,7 +26868,7 @@ details.hwfit-serve-advanced > .hwfit-serve-checks:last-of-type {
   line-height: 1.4;
 }
 
-/* Styled "New canvas" prompt — replaces the native browser prompt(). */
+/* Styled "Yeni canvas" prompt — replaces the native browser prompt(). */
 .ge-canvas-prompt {
   max-width: 360px;
   width: 90vw;
@@ -27517,7 +27517,7 @@ button .spinner-whirlpool {
     padding-right: 12px;
     margin-top: 6px;
   }
-  /* Lasso action buttons (Clear / Copy / To Mask / Bg Remove): pin to
+  /* Lasso action buttons (Clear / Kopyala / To Mask / Bg Remove): pin to
      the right edge of the row instead of left-aligned. */
   #ge-lasso-section .ge-actions,
   #ge-wand-section .ge-actions {
@@ -27877,7 +27877,7 @@ button .spinner-whirlpool {
     font-size: 14px !important;
     padding: 5px 10px !important;
   }
-  /* Editor topbar — scrolls horizontally on narrow viewports. Buttons
+  /* Düzenleor topbar — scrolls horizontally on narrow viewports. Buttons
      fill more vertical+horizontal space so each is a comfortable
      finger-tap target instead of feeling cramped. */
   .ge-topbar {
@@ -27948,7 +27948,7 @@ button .spinner-whirlpool {
     display: none !important;
   }
   /* Topbar popups that need real interaction (Resize sliders, Edge
-     form, Save with sub-items) become bottom-sheet slide-ups on
+     form, Kaydet with sub-items) become bottom-sheet slide-ups on
      mobile so there's room to interact. Image and Filter are tight
      single-column dropdowns — they stay anchored to their button. */
   .ge-resize-menu,
@@ -30099,7 +30099,7 @@ body.doc-find-active mark.doc-find-mark.current {
     opacity: 0.85;
   }
 }
-/* Launch-command Copy button morphs into Cancel once Launch has been clicked. */
+/* Launch-command Kopyala button morphs into Cancel once Launch has been clicked. */
 .hwfit-serve-copy.hwfit-serve-cancel {
   border-color: var(--color-danger, #e06c75) !important;
   color: var(--color-danger, #e06c75) !important;
@@ -30322,7 +30322,7 @@ body.doc-find-active mark.doc-find-mark.current {
   border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
   align-items: center;
 }
-/* Documents footer — X + Undo stay on the LEFT, Copy/Export group pushed
+/* Documents footer — X + Undo stay on the LEFT, Kopyala/Export group pushed
    to the RIGHT. Email composer keeps its original flex-end layout. */
 #doc-actions-footer {
   justify-content: flex-start;
@@ -30602,7 +30602,7 @@ body.doc-find-active mark.doc-find-mark.current {
 #email-lib-select-btn, #email-lib-refresh-btn, #email-lib-compose-btn { position: relative; top: -4px; }
 /* Select + Refresh sit slightly lower than Compose on desktop. */
 #email-lib-select-btn, #email-lib-refresh-btn { top: -2px; }
-/* New (Compose) button gets a slightly taller, slightly lower variant
+/* Yeni (Compose) button gets a slightly taller, slightly lower variant
    on desktop so it reads as the primary action of the row. Scoped to
    desktop so the mobile touch-friendly variant (further down) stays in
    charge for ≤768px. */
@@ -30618,7 +30618,7 @@ body.doc-find-active mark.doc-find-mark.current {
   #email-lib-select-btn, #email-lib-refresh-btn { top: -3px; }
 }
 
-/* On mobile, the "New" (compose) button deserves a touch-friendly size
+/* On mobile, the "Yeni" (compose) button deserves a touch-friendly size
    so it stands out from the smaller toolbar buttons next to it. Lift
    it slightly visually with a bigger SVG, padding, and font. */
 @media (max-width: 768px) {
@@ -31646,7 +31646,7 @@ body.notes-drag-mode .note-card-pin svg {
 }
 .note-card-edit-corner {
   position: absolute;
-  /* Both Edit + Done at top-right: Edit on the left (right:40px),
+  /* Both Düzenle + Done at top-right: Düzenle on the left (right:40px),
      Done on the right (right:6px). */
   top: 6px; right: 40px;
   width: 28px; height: 28px;
@@ -31684,7 +31684,7 @@ body.notes-drag-mode .note-card-pin svg {
     border-color: color-mix(in srgb, var(--fg) 18%, transparent);
   }
 }
-/* Copy corner — bottom-right counterpart to the edit/done corner buttons.
+/* Kopyala corner — bottom-right counterpart to the edit/done corner buttons.
    Round, subtle, hover-reveal on desktop and always faintly visible on
    touch so mobile users can tap it without needing hover. */
 .note-card-copy-corner {
@@ -31787,11 +31787,11 @@ body.notes-mobile-mode.notes-drag-mode .note-card-pin.active {
     border-color: color-mix(in srgb, var(--fg) 18%, transparent);
   }
 }
-/* Edit + Done are now side-by-side at top-right by default — title-only
+/* Düzenle + Done are now side-by-side at top-right by default — title-only
    fallback no longer needed. */
 .note-card-selectmode .note-card-done { display: none !important; }
 
-/* Copy corner — bottom-right of the card. Same opaque-fill pattern as
+/* Kopyala corner — bottom-right of the card. Same opaque-fill pattern as
    trash/unarchive so the underlying text/image never bleeds through. */
 .note-card-corner-copy {
   position: absolute;
@@ -31826,7 +31826,7 @@ body.notes-mobile-mode.notes-drag-mode .note-card-pin.active {
   .note-card-corner-copy { visibility: visible; }
   .note-card-corner-copy svg { opacity: 0.7; }
 }
-/* Copy stays on every active card regardless of body shape — Edit + Done
+/* Kopyala stays on every active card regardless of body shape — Düzenle + Done
    live at the top-right pair, so the bottom-right copy slot is always
    free. Hidden only in select mode. */
 .note-card-selectmode .note-card-corner-copy { display: none !important; }
@@ -32789,7 +32789,7 @@ body.notes-mobile-mode.notes-drag-mode .note-card-pin.active {
   margin-bottom: 0;
   grid-row-end: span 16;
 }
-/* Edit form in grid view: span the full row and size naturally — same shape
+/* Düzenle form in grid view: span the full row and size naturally — same shape
    as the new-note form. The earlier max-width: 380px + max-height: 220px
    inner-scroll combo read as a tiny popup floating in a wider panel and
    didn't actually fit the form's content. */
@@ -33667,7 +33667,7 @@ body.notes-mobile-mode.notes-drag-mode .note-card-pin.active {
 .note-form-actions-group { flex-wrap: wrap; row-gap: 6px; }
 /* When the note card is narrow, collapse Archive / Delete / Cancel to
    icon-only (their text label hides; tooltip via title= remains). The
-   Save/Update button is NOT collapsible — it always keeps its label and
+   Kaydet/Update button is NOT collapsible — it always keeps its label and
    stays last. */
 @container noteform (max-width: 360px) {
   .note-form-collapsible .nft-label { display: none; }
@@ -34415,15 +34415,15 @@ button.cal-add-btn.cal-add-btn-text:hover .cal-add-plus {
   100% { transform: rotate(90deg); }
 }
 .cal-add-label { font-size:11px; font-weight:600; line-height:1; opacity:0.85; }
-/* Small variant of the toolbar's +New button. Inherits the .cal-add-btn-text
-   styles (pill with "+" + "New" + spring-rotate on the +), so the
+/* Small variant of the toolbar's +Yeni button. Inherits the .cal-add-btn-text
+   styles (pill with "+" + "Yeni" + spring-rotate on the +), so the
    animation is identical. Just shrunk a bit. */
 button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm {
   height: 20px;
   border-radius: 10px;
   /* At rest: tight, equal padding around the "+" so it sits centred
      with no trailing gap. On hover the right pad and the flex gap grow
-     to make room for the revealed "New". */
+     to make room for the revealed "Yeni". */
   padding: 0 5px;
   gap: 0;
   transition: padding 0.25s ease, gap 0.25s ease, background 0.15s, border-color 0.15s;
@@ -34432,7 +34432,7 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover {
   padding: 0 8px 0 5px;
   gap: 3px;
 }
-/* Don't touch .cal-add-plus on the small variant — the toolbar +New is
+/* Don't touch .cal-add-plus on the small variant — the toolbar +Yeni is
    the reference and we want the same rotation centre / motion. The label
    is shrunk and hidden until hover so the pill is compact at rest. */
 button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm .cal-add-label {
@@ -34451,10 +34451,10 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
 }
 .cal-add-btn:hover { opacity:0.85; }
 
-/* Mobile: bump the +New pill and the +/- zoom buttons up to a tap-friendly
+/* Mobile: bump the +Yeni pill and the +/- zoom buttons up to a tap-friendly
    size so they're easy to hit with a thumb. */
 @media (max-width: 768px) {
-  /* Toolbar +New (relocated by JS into the quickadd row on mobile) */
+  /* Toolbar +Yeni (relocated by JS into the quickadd row on mobile) */
   button.cal-add-btn.cal-add-btn-text {
     height: 36px;
     border-radius: 18px;
@@ -34462,7 +34462,7 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
     gap: 6px;
     flex-shrink: 0;
   }
-  /* Day-detail +New: just a "+" on mobile — drop the label entirely. */
+  /* Day-detail +Yeni: just a "+" on mobile — drop the label entirely. */
   button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm {
     width: 36px;
     height: 36px;
@@ -34483,7 +34483,7 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
     border-radius: 8px;
     opacity: 0.85;
   }
-  /* The +New button sits as a sibling of the quickadd row inside a flex
+  /* The +Yeni button sits as a sibling of the quickadd row inside a flex
      wrapper, so it's clearly outside the input's bordered box. The row
      itself keeps its own styling. */
   .cal-quickadd-wrap {
@@ -34732,7 +34732,7 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
 .email-accounts-row > .memory-toolbar-btn { flex-shrink: 0; margin-left: auto; }
 /* Account chips collapse to a single horizontally-scrollable strip
    at every breakpoint, instead of stacking onto multiple rows when
-   there are several accounts. The compose "New" button stays outside
+   there are several accounts. The compose "Yeni" button stays outside
    the scroller (it's a sibling of #email-lib-accounts inside
    .email-accounts-row) so it remains pinned on the right. */
 #email-lib-accounts {
@@ -35545,7 +35545,7 @@ button.cal-event-more:hover { opacity:1 !important; }
 /* Calendar-picker select sits 2px higher; its border-left/background tint is
    set in JS to the chosen calendar's colour. */
 .cal-f-cal-select { position: relative; top: -4px; }
-/* Day-detail "+ New" button nudged down 2px. */
+/* Day-detail "+ Yeni" button nudged down 2px. */
 #cal-add-day { position: relative; top: 2px; }
 /* Accent the native date/time picker glyphs. We recolor the webkit indicator
    by masking an accent fill through a calendar/clock SVG (same technique as the
@@ -35611,7 +35611,7 @@ button.cal-event-more:hover { opacity:1 !important; }
 .cal-form-bespoke.cal-form-bg-image .cal-form-actions {
   position: relative;
   z-index: 2;
-  /* Solid backing strip so the Save/Cancel/Delete buttons don't fade into
+  /* Solid backing strip so the Kaydet/Cancel/Delete buttons don't fade into
      the photo behind them. */
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   margin: 8px -14px -14px;
@@ -35825,7 +35825,7 @@ button.cal-btn.cal-btn-danger:hover { background:var(--accent, var(--red)); colo
   .cal-multiday { font-size:7px; padding:0 2px; }
   /* Two-row toolbar on mobile:
         Row 1 — Title (full width)
-        Row 2 — [← Today →] [view toggle] [settings/sync/filters/+New]
+        Row 2 — [← Today →] [view toggle] [settings/sync/filters/+Yeni]
      Title gets its own row so it isn't squeezed to nothing when the
      right-side group is wide. The .cal-toolbar-nav (which now only
      contains the title since JS moved the date-nav to the right) is
@@ -36088,7 +36088,7 @@ body.research-panel-view #research-divider { display:none; }
 .research-add-btn:hover { background:color-mix(in srgb, var(--border) 30%, transparent); }
 
 /* Popover anchored to the Start-All button — pick parallel vs sequential
-   without the heavy "Run N jobs" modal. Drops down by default, flips to
+   without the heavy "Çalıştır N jobs" modal. Drops down by default, flips to
    drop-up when there's no room below (the .rrm-up modifier is added by
    the JS that positions it). */
 .research-run-mode-popover {
@@ -37398,7 +37398,7 @@ body.theme-frosted .modal {
   gap: 5px;
 }
 /* Days field inline with From / Until — push it + the action buttons to
-   the right end of the row so the row reads: From | Until | …gap… | Days | Cancel | Save. */
+   the right end of the row so the row reads: From | Until | …gap… | Days | Cancel | Kaydet. */
 .hwfit-schedule-days-field {
   margin-left: auto;
 }
@@ -37437,13 +37437,13 @@ body.theme-frosted .modal {
 }
 .hwfit-schedule-actions-spacer { flex: 1; }
 
-/* Days row hosts the day-chip strip on the left and the Cancel / Save
+/* Days row hosts the day-chip strip on the left and the Cancel / Kaydet
    action buttons on the right. The spacer between them pushes the
    actions to the right edge. */
 .hwfit-schedule-days-row {
   align-items: center;
 }
-/* Cancel + Save sit on the right side of the days row with matching
+/* Cancel + Kaydet sit on the right side of the days row with matching
    icon-plus-label chrome. */
 .hwfit-sched-cancel,
 .hwfit-sched-save {
@@ -37560,7 +37560,7 @@ body.theme-frosted .modal {
 
 /* ── Workspace picker ───────────────────────────────────────────── */
 /* Layout (width/flex column/max-height) inherited from base .modal-content. */
-/* Editable path/address bar: reuses .styled-prompt-input for border/bg/radius/
+/* Düzenleable path/address bar: reuses .styled-prompt-input for border/bg/radius/
    focus ring (set in the element's class list). Overrides only the deltas:
    mono font, and full-bleed via flex stretch with no horizontal margin (the
    modal-content's 10px padding is the gutter) instead of the base width:100%,

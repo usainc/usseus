@@ -417,7 +417,7 @@ function enterSelectMode() {
   const bulkBar = document.getElementById('memory-bulk-bar');
   const selectBtn = document.getElementById('memory-select-btn');
   if (bulkBar) bulkBar.classList.remove('hidden');
-  if (selectBtn) { selectBtn.classList.add('active'); selectBtn.innerHTML = _SELECT_BTN_X_SVG + 'Cancel'; }
+  if (selectBtn) { selectBtn.classList.add('active'); selectBtn.innerHTML = _SELECT_BTN_X_SVG + 'İptal'; }
   updateBulkCount();
   renderMemoryList();
 }
@@ -468,7 +468,7 @@ function toggleSelectAll() {
 async function bulkDelete() {
   if (selectedIds.size === 0) return;
   const count = selectedIds.size;
-  if (!await uiModule.styledConfirm(`Delete ${count} ${count === 1 ? 'memory' : 'memories'}?`, { confirmText: 'Delete', danger: true })) return;
+  if (!await uiModule.styledConfirm(`Sil ${count} ${count === 1 ? 'memory' : 'memories'}?`, { confirmText: 'Sil', danger: true })) return;
 
   let deleted = 0;
   const deletedIds = [];
@@ -487,7 +487,7 @@ async function bulkDelete() {
   await animateMemoryRemoval(deletedIds);
   exitSelectMode();
   await loadMemories();
-  showToast(`Deleted ${deleted} ${deleted === 1 ? 'memory' : 'memories'}`);
+  showToast(`${deleted} hafıza silindi`);
 }
 
 // ---- Tidy (audit) ----
@@ -694,9 +694,9 @@ export function renderMemoryList() {
       memoryList.innerHTML = `<div class="memory-empty">No matches.</div>`;
     } else {
       memoryList.innerHTML = `<div class="memory-empty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
-        <span>No memories yet${_smiley}</span>
+        <span>Henüz hafıza yok${_smiley}</span>
         <span style="opacity:0.7;font-size:11px;display:block;">
-          <a href="#" data-mem-goto-add style="color:var(--accent,var(--red));text-decoration:underline;">Import in Add tab</a>
+          <a href="#" data-mem-goto-add style="color:var(--accent,var(--red));text-decoration:underline;">Ekle sekmesinden içe aktar</a>
         </span>
       </div>`;
       memoryList.querySelector('[data-mem-goto-add]')?.addEventListener('click', (e) => {
@@ -820,12 +820,12 @@ export function renderMemoryList() {
 
       const editItem = document.createElement('div');
       editItem.className = 'dropdown-item-compact';
-      editItem.textContent = '✎ Edit';
+      editItem.textContent = '✎ Düzenle';
       editItem.addEventListener('click', () => { dropdown.style.display = 'none'; startInlineEdit(item, memory); });
 
       const deleteItem = document.createElement('div');
       deleteItem.className = 'dropdown-item-compact memory-dropdown-delete';
-      deleteItem.textContent = '✕ Delete';
+      deleteItem.textContent = '✕ Sil';
       deleteItem.addEventListener('click', () => { dropdown.style.display = 'none'; deleteMemory(memory.id); });
 
       // Select — enters bulk-select mode and pre-selects this memory. Same
@@ -842,12 +842,12 @@ export function renderMemoryList() {
         renderMemoryList();
       });
 
-      // Mobile-only Cancel — mirrors the email/documents popup pattern. CSS
+      // Mobile-only İptal — mirrors the email/documents popup pattern. CSS
       // hides `.dropdown-cancel-mobile` on desktop where outside-click already
       // dismisses cleanly.
       const cancelItem = document.createElement('div');
       cancelItem.className = 'dropdown-item-compact dropdown-cancel-mobile';
-      cancelItem.textContent = '✕ Cancel';
+      cancelItem.textContent = '✕ İptal';
       cancelItem.addEventListener('click', (e) => { e.stopPropagation(); if (dropdown.parentNode) dropdown.remove(); });
 
       dropdown.appendChild(pinItem);
@@ -1119,7 +1119,7 @@ export async function editMemory(id) {
   const memory = memories.find(m => m.id === id);
   if (!memory) return;
 
-  const newText = prompt('Edit memory:', memory.text);
+  const newText = prompt('Hafızayı düzenle:', memory.text);
   if (!newText || newText === memory.text) return;
 
   await saveInlineEdit(id, newText);
@@ -1147,7 +1147,7 @@ export async function deleteMemory(id) {
   const memory = memories.find(m => m.id === id);
   if (!memory) return;
 
-  if (!await uiModule.styledConfirm(`Delete this memory?\n"${memory.text}"`, { confirmText: 'Delete', danger: true })) return;
+  if (!await uiModule.styledConfirm(`Bu hafıza silinsin mi?\n"${memory.text}"`, { confirmText: 'Sil', danger: true })) return;
 
   try {
     const response = await fetch(`${window.location.origin}/api/memory/${id}`, {
@@ -1157,7 +1157,7 @@ export async function deleteMemory(id) {
     if (response.ok) {
       await animateMemoryRemoval([id]);
       await loadMemories();
-      showToast('Memory deleted');
+      showToast('Hafıza silindi');
     } else {
       throw new Error('Failed to delete');
     }
@@ -1225,7 +1225,7 @@ export async function extractMemory(sessionId) {
         });
         btn.disabled = true;
         btn.textContent = 'saved';
-        showToast('Saved to memory');
+        showToast('Hafızaya kaydedildi');
       });
       div.appendChild(txt);
       div.appendChild(btn);
@@ -1236,7 +1236,7 @@ export async function extractMemory(sessionId) {
   modal.classList.remove('hidden');
 }
 
-// ---- Export ----
+// ---- Dışa aktar ----
 
 export function exportMemories() {
   if (!memories || memories.length === 0) {
@@ -1251,10 +1251,10 @@ export function exportMemories() {
   a.download = 'memories.json';
   a.click();
   URL.revokeObjectURL(url);
-  showToast(`Exported ${memories.length} memories`);
+  showToast(`${memories.length} hafıza dışa aktarıldı`);
 }
 
-// ---- Import from file ----
+// ---- İçe aktar from file ----
 
 export async function importMemories() {
   const fileInput = document.getElementById('memory-import-file');
@@ -1276,7 +1276,7 @@ async function handleImportFile(file) {
     importSpin = spinnerModule.createWhirlpool(12);
     importSpin.element.style.cssText = 'width:12px;height:12px;margin:0 5px 0 0;display:inline-flex;vertical-align:-2px;transform:translateY(-1px);';
     importBtn.appendChild(importSpin.element);
-    importBtn.appendChild(document.createTextNode('Importing'));
+    importBtn.appendChild(document.createTextNode('İçe aktarılıyor'));
   }
 
   try {
@@ -1293,7 +1293,7 @@ async function handleImportFile(file) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || 'Import failed');
+      throw new Error(err.detail || 'İçe aktarma başarısız');
     }
 
     const data = await res.json();
@@ -1325,7 +1325,7 @@ async function handleImportFile(file) {
       const headerTitle = document.createElement('span');
       const updateHeaderTitle = () => {
         const remaining = reviewItems.filter((item) => item.active).length;
-        headerTitle.textContent = `Imported from ${data.filename || file.name} (${remaining}) Review`;
+        headerTitle.textContent = `${data.filename || file.name} içe aktarıldı (${remaining}) incele`;
       };
       updateHeaderTitle();
       const headerActions = document.createElement('div');
@@ -1359,7 +1359,7 @@ async function handleImportFile(file) {
         if (memList) memList.classList.remove('hidden');
         await loadMemories();
         document.querySelector('.memory-tab[data-memory-tab="browse"]')?.click();
-        showToast(`Saved ${saved} memories`);
+        showToast(`${saved} hafıza kaydedildi`);
       });
       headerActions.appendChild(saveAllBtn);
       headerActions.appendChild(backBtn);
@@ -1398,7 +1398,7 @@ async function handleImportFile(file) {
           updateHeaderTitle();
           btn.disabled = true;
           btn.textContent = 'saved';
-          showToast('Saved to memory');
+          showToast('Hafızaya kaydedildi');
         });
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'memory-item-btn delete';
@@ -1421,7 +1421,7 @@ async function handleImportFile(file) {
     document.querySelector('.memory-tab[data-memory-tab="browse"]')?.click();
   } catch (error) {
     console.error('Import failed:', error);
-    showError('Import failed — ' + error.message);
+    showError('İçe aktarma başarısız — ' + error.message);
   } finally {
     if (importSpin) importSpin.destroy();
     if (importBtn) {

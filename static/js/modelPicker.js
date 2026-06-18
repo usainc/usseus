@@ -8,9 +8,9 @@ import { sortModelObjects } from './modelSort.js';
 
 const API_BASE = window.location.origin;
 
-// ── Recent + Favorites persistence ──
-// Recent is auto-tracked (last 5 picks, most-recent-first) and lives in its
-// own key. Favorites is the SAME key the sidebar Models section uses, so a
+// ── Son kullanılanlar + Favoriler persistence ──
+// Son kullanılanlar is auto-tracked (last 5 picks, most-recent-first) and lives in its
+// own key. Favoriler is the SAME key the sidebar Models section uses, so a
 // favorite toggled here shows up there and vice-versa.
 const RECENT_KEY = 'odysseus-model-recent';
 const FAVORITES_KEY = 'odysseus-model-favorites';
@@ -277,7 +277,7 @@ function _initModelPickerDropdown() {
     listEl.classList.toggle('is-empty', !hasAnyModel);
     menu.classList.toggle('no-models', !hasAnyModel);
     if (search) {
-      search.placeholder = hasAnyModel ? 'Search models…' : 'No models connected';
+      search.placeholder = hasAnyModel ? 'Modellerde ara…' : 'Bağlı model yok';
     }
     if (searchRow) {
       searchRow.classList.toggle('searching', !!q);
@@ -285,7 +285,7 @@ function _initModelPickerDropdown() {
 
     if (!hasAnyModel) return; // collapsed empty list — nothing to render
 
-    // Unique lookup so Recent/Favorites (stored as bare model IDs) can be
+    // Unique lookup so Son kullanılanlar/Favoriler (stored as bare model IDs) can be
     // resolved back to full model objects; drops anything no longer offered.
     const byId = new Map();
     all.forEach(m => { if (!byId.has(m.mid)) byId.set(m.mid, m); });
@@ -362,8 +362,8 @@ function _initModelPickerDropdown() {
         if (nowFav && idx < 0) favs.push(m.mid);
         else if (!nowFav && idx >= 0) favs.splice(idx, 1);
         if (uiModule && uiModule.showToast) uiModule.showToast(nowFav ? 'Favorited' : 'Unfavorited');
-        // In browse mode the Favorites section membership changed — rebuild
-        // (cheap: Recent + Favorites). In search mode the row stays put, so
+        // In browse mode the Favoriler section membership changed — rebuild
+        // (cheap: Son kullanılanlar + Favoriler). In search mode the row stays put, so
         // the in-place favorite update above is enough.
         if (!q) {
           const st = listEl.scrollTop;
@@ -384,29 +384,29 @@ function _initModelPickerDropdown() {
         return [m.mid, m.display, m.epName, m.providerText, provName]
           .filter(Boolean).join(' ').toLowerCase().includes(q);
       });
-      if (matches.length === 0) _addEmpty('No matching models');
+      if (matches.length === 0) _addEmpty('Eşleşen model yok');
       else matches.forEach(_addRow);
       return;
     }
 
-    // ── Browse mode: Favorites (manual) + Recent (auto), with dedupe. ──
+    // ── Browse mode: Favoriler (manual) + Son kullanılanlar (auto), with dedupe. ──
     // Rules:
-    //   1. Never list the same model twice in the dropdown. Favorites
-    //      win over Recent (if you favorited it, that's where it
-    //      belongs — Recent shouldn't show it again as duplicate).
-    //   2. Small catalogs (≤ BROWSE_ALL_LIMIT total) skip the Recent
+    //   1. Never list the same model twice in the dropdown. Favoriler
+    //      win over Son kullanılanlar (if you favorited it, that's where it
+    //      belongs — Son kullanılanlar shouldn't show it again as duplicate).
+    //   2. Small catalogs (≤ BROWSE_ALL_LIMIT total) skip the Son kullanılanlar
     //      section entirely — when there's only ~10 models, the whole
-    //      list fits below as "All models" and a separate Recent
+    //      list fits below as "Tüm modeller" and a separate Son kullanılanlar
     //      section just duplicates rows.
     const shown = new Set();
     const favModels = favs.map(id => byId.get(id)).filter(Boolean);
     if (favModels.length) {
-      _addSection('Favorites');
+      _addSection('Favoriler');
       favModels.forEach(m => { shown.add(m.mid); _addRow(m); });
     }
-    // Recent: only render when the catalog is big enough that surfacing
+    // Son kullanılanlar: only render when the catalog is big enough that surfacing
     // a recency shortlist is actually useful, AND only models that
-    // aren't already in Favorites (dedupe).
+    // aren't already in Favoriler (dedupe).
     if (all.length > BROWSE_ALL_LIMIT) {
       const recentModels = _loadRecent()
         .map(id => byId.get(id))
@@ -414,7 +414,7 @@ function _initModelPickerDropdown() {
         .filter(m => !shown.has(m.mid))
         .slice(0, RECENT_MAX);
       if (recentModels.length) {
-        _addSection('Recent');
+        _addSection('Son kullanılanlar');
         recentModels.forEach(m => { shown.add(m.mid); _addRow(m); });
       }
     }
@@ -423,7 +423,7 @@ function _initModelPickerDropdown() {
     if (all.length <= BROWSE_ALL_LIMIT) {
       const rest = all.filter(m => !shown.has(m.mid));
       if (rest.length) {
-        if (shown.size) _addSection('All models');
+        if (shown.size) _addSection('Tüm modeller');
         rest.forEach(_addRow);
       }
     } else {
@@ -481,7 +481,7 @@ function _initModelPickerDropdown() {
     const currentSessionId = _deps.getCurrentSessionId();
     const _pendingChat = _deps.getPendingChat();
 
-    // Remember this pick so it surfaces under "Recent" next time the picker
+    // Remember this pick so it surfaces under "Son kullanılanlar" next time the picker
     // opens — the whole point of quick-switch.
     if (m && m.mid) _pushRecent(m.mid);
 
@@ -516,7 +516,7 @@ function _initModelPickerDropdown() {
       try {
         const res = await fetch(`${API_BASE}/api/session/${currentSessionId}`, { method: 'PATCH', body: fd });
         if (!res.ok) {
-          uiModule.showError('Failed to set model');
+          uiModule.showError('Model ayarlanamadı');
           return;
         }
         const sessions = _deps.getSessions();
@@ -524,7 +524,7 @@ function _initModelPickerDropdown() {
         if (s) { s.model = m.mid; s.endpoint_url = m.url; }
         // Header stays as session name — model info shown in picker only
       } catch (e) {
-        uiModule.showError('Failed to set model: ' + e);
+        uiModule.showError('Model ayarlanamadı: ' + e);
         return;
       }
     }
@@ -627,7 +627,7 @@ function _initModelPickerDropdown() {
 
 /**
  * Update the model picker label to show the current model.
- * Always visible — shows current model name or "Select model" if none.
+ * Always visible — shows current model name or "Model seç" if none.
  * Called after selectSession, createDirectChat, and model switch.
  */
 export function updateModelPicker() {
@@ -668,7 +668,7 @@ export function updateModelPicker() {
   // shared browser the previous account's first favorited model would
   // silently pre-populate the chatbox of the next user that signed in. If
   // we have no session model and no pending-chat pick, fall through to
-  // the "Select model" placeholder below.
+  // the "Model seç" placeholder below.
 
   // Check if selected model is still available — fall back ONLY for pending chats with no user selection
   // Never override an existing session's model — the user explicitly chose it
@@ -710,9 +710,9 @@ export function updateModelPicker() {
     }
   }
 
-  const displayName = modelId ? modelId.split('/').pop() : 'Select model';
+  const displayName = modelId ? modelId.split('/').pop() : 'Model seç';
   // The header indicator clips long names with ellipsis; show the full model
-  // identifier on hover (#1982). No tooltip on the "Select model" placeholder.
+  // identifier on hover (#1982). No tooltip on the "Model seç" placeholder.
   label.title = modelId || '';
   const logo = modelId ? providerLogo(modelId) : null;
   if (logo) {
