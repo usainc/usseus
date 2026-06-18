@@ -5678,6 +5678,59 @@ async function _cmdColor(args, ctx) {
 
 async function _cmdHelp(args, ctx) {
   const categories = {};
+  const catLabels = {
+    'Getting started': 'Başlangıç',
+    'Tours': 'Turlar',
+    'Chats': 'Sohbetler',
+    'Settings': 'Ayarlar',
+    'Memory': 'Hafıza',
+    'Productivity': 'Üretkenlik',
+    'AI Tools': 'AI Araçları',
+    'Agent': 'Agent',
+    'Quick toggles': 'Hızlı geçişler',
+    'RAG': 'RAG',
+    'Other': 'Diğer',
+    'Skills': 'Yetenekler',
+  };
+  const helpLabels = {
+    'Manage chat sessions': 'Sohbetleri yönet',
+    'Create new chat': 'Yeni sohbet oluştur',
+    'Delete chat': 'Sohbeti sil',
+    'Archive chat': 'Sohbeti arşivle',
+    'Mark as favorite': 'Favorilere ekle',
+    'Unmark favorite': 'Favorilerden çıkar',
+    'Fork chat (keep first N msgs)': 'Sohbet fork oluştur (ilk N mesajı koru)',
+    'Delete older messages, keep last N': 'Eski mesajları sil, son N mesajı koru',
+    'Switch to chat by name/id': 'Ada/id ile sohbete geç',
+    'Auto-sort into folders': 'Klasörlere otomatik sırala',
+    'Show chat details': 'Sohbet detaylarını göster',
+    'Clear chat display': 'Sohbet görünümünü temizle',
+    'Download as markdown': 'Markdown olarak indir',
+    'Manage persistent memories': 'Kalıcı hafızaları yönet',
+    'List all memories': 'Tüm hafızaları listele',
+    'Save a memory': 'Hafıza kaydet',
+    'Delete by ID': 'ID ile sil',
+    'Search memories': 'Hafızalarda ara',
+    'List, search, inspect, or run skills': 'Yetenekleri listele, ara, incele veya çalıştır',
+    'Refresh the slash skill catalog': 'Slash yetenek kataloğunu yenile',
+    'Open the Settings panel': 'Ayarlar panelini aç',
+    'Open Email': 'Email panelini aç',
+    'Open Notes': 'Notları aç',
+    'Open Tasks': 'Görevleri aç',
+    'Open Brain': 'Brain panelini aç',
+    'Open Library': 'Kütüphaneyi aç',
+    'Open Gallery': 'Galeri aç',
+    'Open Deep Research': 'Deep Research aç',
+    'Open Compare': 'Karşılaştırma aç',
+    'Show MCP server status': 'MCP server durumunu göster',
+    'Show current chat model': 'Geçerli sohbet modelini göster',
+    'List available models': 'Kullanılabilir modelleri listele',
+    'Show local usage for the current chat': 'Geçerli sohbetin yerel kullanımını göster',
+    'Compact older chat messages': 'Eski sohbet mesajlarını sıkıştır',
+    'Add or list todos': 'Todo ekle veya listele',
+    'Create a calendar event': 'Takvim etkinliği oluştur',
+  };
+  const localHelp = (text) => helpLabels[text] || text;
   for (const [name, def] of Object.entries(COMMANDS)) {
     if (def.hidden) continue;
     const cat = def.category || 'Other';
@@ -5686,12 +5739,12 @@ async function _cmdHelp(args, ctx) {
       for (const [sub, sDef] of Object.entries(def.subs)) {
         if (sub.startsWith('_')) continue; // skip internal subs
         const usage = sDef.usage || `/${name} ${sub}`;
-        const desc = sDef.help || '';
+        const desc = localHelp(sDef.help || '');
         categories[cat].push(`  ${usage.padEnd(21)}${desc}`);
       }
     } else {
       const usage = def.usage || `/${name}`;
-      const desc = def.help || '';
+      const desc = localHelp(def.help || '');
       categories[cat].push(`  ${usage.padEnd(21)}${desc}`);
     }
   }
@@ -5699,7 +5752,7 @@ async function _cmdHelp(args, ctx) {
   let lines = [];
   for (const cat of order) {
     if (categories[cat] && categories[cat].length) {
-      lines.push(`${cat}:`);
+      lines.push(`${catLabels[cat] || cat}:`);
       lines = lines.concat(categories[cat]);
       lines.push('');
     }
@@ -5707,25 +5760,25 @@ async function _cmdHelp(args, ctx) {
   // Any remaining categories not in the predefined order
   for (const cat of Object.keys(categories)) {
     if (!order.includes(cat) && categories[cat].length) {
-      lines.push(`${cat}:`);
+      lines.push(`${catLabels[cat] || cat}:`);
       lines = lines.concat(categories[cat]);
       lines.push('');
     }
   }
   const skillCommands = await _loadSkillSlashCatalog(false);
   if (skillCommands.length) {
-    lines.push('Skills:');
+    lines.push('Yetenekler:');
     for (const skill of skillCommands.slice(0, 20)) {
       const token = String(skill.token || '').padEnd(21);
       lines.push(`  ${ctx.esc(token)}${ctx.esc(skill.help || '')}`);
     }
     if (skillCommands.length > 20) {
-      lines.push(`  ... ${skillCommands.length - 20} more. Use /skills list`);
+      lines.push(`  ... ${skillCommands.length - 20} tane daha. /skills list kullan`);
     }
     lines.push('');
   }
-  lines.push('Tip: /<command> --help for details');
-  lines.push('Shortcuts: /new /rename /fork /web /bash /memories /skills');
+  lines.push('İpucu: Ayrıntılar için /<command> --help kullan');
+  lines.push('Kısayollar: /new /rename /fork /web /bash /memories /skills');
   slashReply(`<pre style="line-height:1.7">${lines.join('\n')}</pre>`);
   return true;
 }
