@@ -38,6 +38,34 @@ Open `http://localhost:7000` when the containers are healthy. The first admin pa
 
 Native installs, GPU notes, Windows/macOS instructions, HTTPS, and configuration live in the [setup guide](docs/setup.md).
 
+## UsSeus Local-Safe Setup
+
+This branch carries the private/local UsSeus branding and Turkish UI layer on top
+of the upstream Odysseus project. For the first local run, keep the app bound to
+loopback, keep auth enabled, and keep host shell execution disabled:
+
+```dotenv
+APP_BIND=127.0.0.1
+APP_PORT=7000
+AUTH_ENABLED=true
+LOCALHOST_BYPASS=false
+SHELL_ENABLED=false
+ODYSSEUS_DISABLE_MCP=1
+```
+
+On Windows, use a dummy workspace such as:
+
+```text
+F:\LocalOdysseusTestWorkspace
+```
+
+Do not use the repo root, a home directory, a real project folder, or any folder
+containing credentials as the first workspace. Shell access runs real operating
+system commands; the workspace is the working directory, not an OS sandbox.
+
+Before connecting LM Studio, Ollama, or any OpenAI-compatible provider, follow
+the Turkish checklist: [docs/LOCAL_MODEL_CHECKLIST_TR.md](docs/LOCAL_MODEL_CHECKLIST_TR.md).
+
 ## Features
 
 - **Chat + Agents** — local/API models, tools, MCP, files, shell, skills, and memory.
