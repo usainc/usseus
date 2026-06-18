@@ -569,7 +569,7 @@ export async function refreshModels(force = false) {
       box.appendChild(noModels);
       // No endpoints yet: keep the welcome screen focused on first setup.
       const welcomeSub = document.getElementById('welcome-sub');
-      if (welcomeSub) welcomeSub.innerHTML = 'Type <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">/setup</span> to get started.';
+      if (welcomeSub) welcomeSub.innerHTML = 'Başlamak için <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Kurulumu başlat">/setup</span> yaz.';
       const welcomeTip = document.getElementById('welcome-tip');
       if (welcomeTip) welcomeTip.textContent = 'Önce /setup yaz, ardından Yerel modeller veya API seç.';
     } else {
@@ -581,7 +581,7 @@ export async function refreshModels(force = false) {
         const tips = window.innerWidth <= 768
           ? [
               'Tip: Long-press a session for rename, delete, and memory options.',
-              'Tip: Tap the eye icon for Nobody mode - no history saved.',
+              'İpucu: Gizli mod için göz simgesine dokun; geçmiş kaydedilmez.',
               'Tip: Switch to Agent mode when you want tools.',
               'Tip: Attach images or files using the + button next to the input.',
             ]
