@@ -1,6 +1,7 @@
 """Tests for shell_routes.py helpers."""
 
 import builtins
+import asyncio
 import importlib
 import importlib.util
 import json
@@ -22,10 +23,57 @@ from routes.shell_routes import (
     _package_status_note,
     _prepend_user_install_bins_to_path,
     _reject_cross_site,
+    _require_shell_enabled,
     _ssh_base_argv,
     _venv_activate_prefix,
     DOCKER_IN_CONTAINER_HINT,
 )
+from src.agent_tools import ToolBlock
+from src.tool_execution import execute_tool_block
+from src.tool_security import is_shell_enabled
+
+
+def test_shell_master_switch_requires_explicit_true(monkeypatch):
+    monkeypatch.delenv("SHELL_ENABLED", raising=False)
+    assert is_shell_enabled() is False
+
+    for value in ("false", "1", "yes", "on", ""):
+        monkeypatch.setenv("SHELL_ENABLED", value)
+        assert is_shell_enabled() is False
+
+    monkeypatch.setenv("SHELL_ENABLED", "true")
+    assert is_shell_enabled() is True
+
+
+def test_shell_disabled_blocks_agent_before_subprocess_dispatch(monkeypatch):
+    import src.tool_execution as tool_execution
+
+    monkeypatch.setenv("SHELL_ENABLED", "false")
+
+    async def fail_dispatch(*args, **kwargs):
+        raise AssertionError("disabled shell must not reach subprocess dispatch")
+
+    monkeypatch.setattr(tool_execution, "_call_mcp_tool", fail_dispatch)
+    desc, result = asyncio.run(
+        execute_tool_block(ToolBlock("bash", "echo should-not-run"), owner="admin")
+    )
+
+    assert desc == "bash: BLOCKED"
+    assert result == {
+        "error": "Shell access is disabled by server configuration.",
+        "exit_code": 1,
+    }
+
+
+def test_shell_disabled_rejects_direct_route_guard(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("SHELL_ENABLED", "false")
+    with pytest.raises(HTTPException) as exc:
+        _require_shell_enabled()
+
+    assert exc.value.status_code == 403
+    assert exc.value.detail == "Shell access is disabled by server configuration."
 
 
 def test_shell_routes_import_without_posix_pty_modules(monkeypatch):
@@ -175,21 +223,29 @@ class TestAppleSiliconDetection:
     def test_reports_true_on_macos_arm64(self, monkeypatch):
         import core.platform_compat as platform_compat
 
-        monkeypatch.setattr(platform_compat.platform, "system", lambda: "Darwin")
-        monkeypatch.setattr(platform_compat.platform, "machine", lambda: "arm64")
-        importlib.reload(platform_compat)
+        with monkeypatch.context() as patch:
+            patch.setattr(platform_compat.os, "name", "posix")
+            patch.setattr(platform_compat.platform, "system", lambda: "Darwin")
+            patch.setattr(platform_compat.platform, "machine", lambda: "arm64")
+            importlib.reload(platform_compat)
 
-        assert platform_compat.IS_APPLE_SILICON is True
+            assert platform_compat.IS_APPLE_SILICON is True
+
+        importlib.reload(platform_compat)
 
     @pytest.mark.parametrize("machine", ["x86_64", "amd64"])
     def test_reports_false_off_apple_silicon(self, monkeypatch, machine):
         import core.platform_compat as platform_compat
 
-        monkeypatch.setattr(platform_compat.platform, "system", lambda: "Darwin")
-        monkeypatch.setattr(platform_compat.platform, "machine", lambda: machine)
-        importlib.reload(platform_compat)
+        with monkeypatch.context() as patch:
+            patch.setattr(platform_compat.os, "name", "posix")
+            patch.setattr(platform_compat.platform, "system", lambda: "Darwin")
+            patch.setattr(platform_compat.platform, "machine", lambda: machine)
+            importlib.reload(platform_compat)
 
-        assert platform_compat.IS_APPLE_SILICON is False
+            assert platform_compat.IS_APPLE_SILICON is False
+
+        importlib.reload(platform_compat)
 
     def test_reports_false_on_non_macos(self, monkeypatch):
         import core.platform_compat as platform_compat
@@ -358,16 +414,23 @@ class TestPackageProbeStatus:
         assert _package_installed_from_probe("diffusers", ready) is True
 
     def test_local_user_install_bin_is_added_to_path(self, monkeypatch, tmp_path):
+        import routes.shell_routes as shell_routes
+
         user_base = tmp_path / "user-base"
+        local_bin = tmp_path / "home" / ".local" / "bin"
         monkeypatch.setattr("site.USER_BASE", str(user_base))
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+        monkeypatch.setattr(
+            shell_routes.os.path,
+            "expanduser",
+            lambda path: str(local_bin) if path == "~/.local/bin" else path,
+        )
         monkeypatch.setenv("PATH", "/usr/bin")
 
         _prepend_user_install_bins_to_path()
 
         parts = os.environ["PATH"].split(os.pathsep)
         assert str(user_base / "bin") in parts
-        assert str(tmp_path / "home" / ".local" / "bin") in parts
+        assert str(local_bin) in parts
 
     def test_remote_package_probe_checks_user_install_bin(self):
         script = _package_probe_script(["vllm"])

@@ -21,7 +21,11 @@ from typing import Any, Awaitable, Callable, Dict, Optional, Tuple
 
 
 
-from src.tool_security import is_public_blocked_tool, owner_is_admin_or_single_user
+from src.tool_security import (
+    is_public_blocked_tool,
+    is_shell_enabled,
+    owner_is_admin_or_single_user,
+)
 from src.tool_policy import ToolPolicy
 from src.constants import MAX_OUTPUT_CHARS, MAX_READ_CHARS, MAX_DIFF_LINES, DATA_DIR
 from src.tool_utils import _truncate, get_mcp_manager
@@ -618,6 +622,12 @@ async def _execute_tool_block_impl(
         }
         logger.warning("Tool policy blocked tool=%s", tool)
         return desc, result
+
+    if tool == "bash" and not is_shell_enabled():
+        return "bash: BLOCKED", {
+            "error": "Shell access is disabled by server configuration.",
+            "exit_code": 1,
+        }
 
     if tool in _ADMIN_TOOLS and not _owner_is_admin(owner):
         desc = f"{tool}: BLOCKED"

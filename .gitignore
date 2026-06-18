@@ -12,6 +12,7 @@ venv/
 
 # Environment
 .env
+.env.local.safe
 .env.bak.*
 !.env.example
 # Local uv lockfile (optional, per-platform — see "Faster installs with uv" in README)
@@ -72,6 +73,10 @@ output.txt.txt
 
 # …except shipped static assets
 !static/icons/*.png
+!static/assets/brand/*.png
+
+# Local branding source files are working inputs, not release assets.
+/branding-source/
 
 # …except shipped demo assets in docs/ that the README links to.
 !docs/*.jpg

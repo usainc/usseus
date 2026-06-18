@@ -43,6 +43,7 @@ from core.platform_compat import (
     find_bash,
     git_bash_path,
 )
+from src.tool_security import is_shell_enabled
 
 
 def _require_admin(request: Request):
@@ -68,6 +69,11 @@ def _reject_cross_site(request: Request):
     """Reject browser cross-site navigations to shell-touching endpoints."""
     if request.headers.get("sec-fetch-site") == "cross-site":
         raise HTTPException(403, "Cross-site request rejected")
+
+
+def _require_shell_enabled():
+    if not is_shell_enabled():
+        raise HTTPException(403, "Shell access is disabled by server configuration.")
 
 
 _SSH_PORT_RE = re.compile(r"^\d{1,5}$")
@@ -818,6 +824,8 @@ def setup_shell_routes() -> APIRouter:
     async def shell_exec(request: Request, req: ShellExecRequest) -> Dict[str, Any]:
         """Execute a shell command and return output. Admin only."""
         _require_admin(request)
+        _reject_cross_site(request)
+        _require_shell_enabled()
         cmd = req.command.strip()
         if not cmd:
             return {"stdout": "", "stderr": "No command provided", "exit_code": 1}
@@ -832,6 +840,8 @@ def setup_shell_routes() -> APIRouter:
     async def shell_stream(request: Request, req: ShellExecRequest):
         """Execute a shell command and stream output line-by-line via SSE. Admin only."""
         _require_admin(request)
+        _reject_cross_site(request)
+        _require_shell_enabled()
         cmd = req.command.strip()
         if not cmd:
 

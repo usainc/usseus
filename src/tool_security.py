@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import Optional, Set
 
 logger = logging.getLogger(__name__)
+
+
+def is_shell_enabled() -> bool:
+    """Return whether host shell execution was explicitly enabled."""
+    return os.getenv("SHELL_ENABLED", "false").strip().lower() == "true"
 
 
 # Tools regular/public users must not execute directly. These either expose
