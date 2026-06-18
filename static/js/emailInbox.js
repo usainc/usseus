@@ -15,6 +15,28 @@ const _acct = () => window.__odysseusActiveEmailAccount
   ? `&account_id=${encodeURIComponent(window.__odysseusActiveEmailAccount)}`
   : '';
 
+const _isImapReadyAccount = account => !!(
+  account
+  && account.enabled !== false
+  && String(account.imap_host || '').trim()
+  && String(account.imap_user || '').trim()
+  && account.has_imap_password === true
+);
+
+async function _hasImapReadyAccount() {
+  try {
+    const res = await fetch(`${API_BASE}/api/email/accounts`, { credentials: 'same-origin' });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+    const activeId = window.__odysseusActiveEmailAccount || '';
+    if (activeId) return accounts.some(a => a.id === activeId && _isImapReadyAccount(a));
+    return accounts.some(_isImapReadyAccount);
+  } catch (_) {
+    return false;
+  }
+}
+
 const _emailSetupHint = () => '<div style="margin-top:6px;opacity:0.72;font-size:11px;">Setup: <span style="color:var(--accent,var(--red));">Settings &rsaquo; Integrations</span></div>';
 
 // SVG icons matching sessions.js dropdown style
@@ -230,6 +252,13 @@ async function _refreshUnreadCount() {
   const dot = document.getElementById('email-unread-dot');
   if (dot && !dot._stickyState) dot.style.display = 'none';
   try {
+    if (!await _hasImapReadyAccount()) {
+      if (dot) {
+        dot.style.display = 'none';
+        dot._stickyState = false;
+      }
+      return;
+    }
     // Parallel: unread list + urgency state.
     const [listRes, urgRes] = await Promise.all([
       fetch(`${API_BASE}/api/email/list?folder=INBOX&limit=50&filter=unread${_acct()}`),

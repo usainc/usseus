@@ -742,7 +742,19 @@ def _save_settings(settings):
     atomic_write_json(str(SETTINGS_FILE), settings, indent=2)
 
 
-def _get_email_config(account_id: str | None = None, owner: str = "") -> dict:
+def _imap_ready(cfg: dict) -> bool:
+    return bool(
+        str(cfg.get("imap_host") or "").strip()
+        and str(cfg.get("imap_user") or "").strip()
+        and cfg.get("imap_password")
+    )
+
+
+def _get_email_config(
+    account_id: str | None = None,
+    owner: str = "",
+    warn_unconfigured: bool = True,
+) -> dict:
     """Return IMAP/SMTP config as a dict.
 
     Resolution order:
@@ -819,10 +831,11 @@ def _get_email_config(account_id: str | None = None, owner: str = "") -> dict:
                     "display_name": row.display_name or "",
                 }
                 is_oauth = bool(cfg.get("oauth_provider"))
-                if not is_oauth and not (cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_password"]):
-                    logger.warning(f"SMTP not configured for account {row.name!r}")
-                if not is_oauth and not (cfg["imap_host"] and cfg["imap_user"] and cfg["imap_password"]):
-                    logger.warning(f"IMAP not configured for account {row.name!r}")
+                if warn_unconfigured and not is_oauth:
+                    if not (cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_password"]):
+                        logger.warning(f"SMTP not configured for account {row.name!r}")
+                    if not _imap_ready(cfg):
+                        logger.warning(f"IMAP not configured for account {row.name!r}")
                 return cfg
         finally:
             db.close()
@@ -849,10 +862,11 @@ def _get_email_config(account_id: str | None = None, owner: str = "") -> dict:
         "imap_starttls": settings.get("imap_starttls", True),
         "from_address": settings.get("email_from", os.environ.get("EMAIL_FROM", "")),
     }
-    if not (cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_password"]):
-        logger.warning("SMTP not configured — add an Email Account in Settings or set env vars")
-    if not (cfg["imap_host"] and cfg["imap_user"] and cfg["imap_password"]):
-        logger.warning("IMAP not configured — add an Email Account in Settings or set env vars")
+    if warn_unconfigured:
+        if not (cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_password"]):
+            logger.warning("SMTP not configured — add an Email Account in Settings or set env vars")
+        if not _imap_ready(cfg):
+            logger.warning("IMAP not configured — add an Email Account in Settings or set env vars")
     return cfg
 
 

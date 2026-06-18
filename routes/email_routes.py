@@ -42,7 +42,7 @@ from src.upload_limits import read_upload_limited, EMAIL_COMPOSE_UPLOAD_MAX_BYTE
 from routes.email_helpers import (
     _strip_think, _extract_reply, _apply_email_style_mechanics, require_owner, require_user, _assert_owns_account,
     _q, _attach_compose_uploads, _cleanup_compose_uploads,
-    _load_settings, _save_settings, _get_email_config,
+    _load_settings, _save_settings, _get_email_config, _imap_ready,
     _send_smtp_message, _smtp_security_mode,
     _IMAP_TIMEOUT_SECONDS, _open_imap_connection,
     make_oauth_state, verify_oauth_state,
@@ -661,6 +661,19 @@ def setup_email_routes():
         """
         conn = None
         try:
+            cfg = _get_email_config(
+                account_id,
+                owner=owner,
+                warn_unconfigured=False,
+            )
+            if not _imap_ready(cfg):
+                return {
+                    "emails": [],
+                    "total": 0,
+                    "folder": folder,
+                    "offset": offset,
+                    "configured": False,
+                }
             conn = _imap_connect(account_id, owner=owner)
             select_status, _ = conn.select(_q(folder), readonly=True)
             if select_status != "OK":
@@ -3003,7 +3016,7 @@ def setup_email_routes():
     @router.get("/config")
     async def get_email_config(owner: str = Depends(require_user)):
         """Get email configuration (passwords masked)."""
-        cfg = _get_email_config(owner=owner)
+        cfg = _get_email_config(owner=owner, warn_unconfigured=False)
         cfg["smtp_password"] = "***" if cfg["smtp_password"] else ""
         cfg["imap_password"] = "***" if cfg["imap_password"] else ""
         # Include preferences from settings.json

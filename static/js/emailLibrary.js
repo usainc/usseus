@@ -724,6 +724,14 @@ function _loadEmailsFresh() {
   return _loadEmails({ force: true, useCache: false });
 }
 
+const _isImapReadyAccount = account => !!(
+  account
+  && account.enabled !== false
+  && String(account.imap_host || '').trim()
+  && String(account.imap_user || '').trim()
+  && account.has_imap_password === true
+);
+
 export function prewarmEmailLibrary({ delay = 2500 } = {}) {
   if (_libPrewarmTimer || _libPrewarmPromise) return;
   const elapsed = Date.now() - _libLastPrewarmAt;
@@ -750,11 +758,14 @@ async function _prewarmDefaultEmailView() {
   // cache. Failure stays silent: no configured mail should not nag on app boot.
   try {
     const accountsRes = await fetch(`${API_BASE}/api/email/accounts`, { credentials: 'same-origin' });
-    if (accountsRes.ok) {
-      const accountsData = await accountsRes.json().catch(() => ({}));
-      if (Array.isArray(accountsData.accounts)) state._libAccounts = accountsData.accounts;
-    }
-  } catch (_) {}
+    if (!accountsRes.ok) return;
+    const accountsData = await accountsRes.json().catch(() => ({}));
+    state._libAccounts = Array.isArray(accountsData.accounts) ? accountsData.accounts : [];
+    const account = accountId
+      ? state._libAccounts.find(a => a.id === accountId)
+      : state._libAccounts.find(_isImapReadyAccount);
+    if (!_isImapReadyAccount(account)) return;
+  } catch (_) { return; }
 
   const accountQS = accountId ? `&account_id=${encodeURIComponent(accountId)}` : '';
   const res = await fetch(`${API_BASE}/api/email/list?folder=${encodeURIComponent(folder)}${accountQS}&limit=500&offset=0&filter=${filter}`, {
