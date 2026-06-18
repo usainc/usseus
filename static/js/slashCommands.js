@@ -858,7 +858,7 @@ async function handleSetupWizard(mode, input) {
       tm.applyTheme(name);
       await typewriterReply(`Theme switched to "${name}".`);
     } else {
-      slashReply(`Unknown theme "${name}". Try /theme to see available themes.`);
+      slashReply(`Bilinmeyen tema "${name}". Kullanılabilir temaları görmek için /theme yaz.`);
     }
     return;
   }
@@ -1057,7 +1057,7 @@ async function _cmdSessionArchive(args, ctx) {
 
 async function _cmdSessionRename(args, ctx) {
   const newName = args.join(' ');
-  if (!newName) { slashReply('Usage: /rename New Name'); return true; }
+  if (!newName) { slashReply('Kullanım: /rename New Name'); return true; }
   const fd = new FormData(); fd.append('name', newName);
   const res = await fetch(`${API_BASE}/api/session/${ctx.sid}`, { method: 'PATCH', body: fd, credentials: 'same-origin' });
   if (res.ok) { await typewriterReply(`Yeni ad "${ctx.esc(newName)}"`); await sessionModule.loadSessions(); }
@@ -1099,7 +1099,7 @@ async function _cmdSessionFork(args, ctx) {
 async function _cmdSessionTruncate(args, ctx) {
   if (!ctx.sid) { slashReply('No active session'); return true; }
   const keep = parseInt(args[0]);
-  if (!keep || keep < 1) { slashReply('Usage: /truncate N — deletes older messages, keeps the last N'); return true; }
+  if (!keep || keep < 1) { slashReply('Kullanım: /truncate N — eski mesajları siler, son N mesajı korur'); return true; }
   const res = await fetch(`${API_BASE}/api/session/${ctx.sid}/truncate`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -1125,7 +1125,7 @@ async function _cmdSessionList(args, ctx) {
 
 async function _cmdSessionSwitch(args, ctx) {
   const query = args.join(' ').toLowerCase();
-  if (!query) { slashReply('Usage: /switch &lt;name or id&gt;'); return true; }
+  if (!query) { slashReply('Kullanım: /switch &lt;name or id&gt;'); return true; }
   const sessions = sessionModule.getSessions();
   const match = sessions.find(s => !s.archived && (
     s.id.startsWith(query) || (s.name || '').toLowerCase().includes(query)
@@ -1247,7 +1247,7 @@ async function _cmdWorkspace(args, ctx) {
     return true;
   }
   if (sub === 'set' || sub === 'cd' || sub === 'use') {
-    if (!rest) { slashReply('Usage: <code>/workspace set /absolute/path</code>'); return true; }
+  if (!rest) { slashReply('Kullanım: <code>/workspace set /absolute/path</code>'); return true; }
     // Validate server-side before persisting so the pill never claims a
     // workspace the backend will refuse to bind (typo, file path, deleted
     // folder, sensitive dir, filesystem root).
@@ -1266,7 +1266,7 @@ async function _cmdWorkspace(args, ctx) {
     workspaceModule.openWorkspaceBrowser();
     return true;
   }
-  slashReply('Usage: <code>/workspace</code> · <code>set /path</code> · <code>clear</code> · <code>pick</code>');
+  slashReply('Kullanım: <code>/workspace</code> · <code>set /path</code> · <code>clear</code> · <code>pick</code>');
   return true;
 }
 
@@ -1279,7 +1279,7 @@ async function _cmdToggleShow(args, ctx) {
       const chk = document.getElementById(toggleMap[k]);
       return `  ${k}: ${chk && chk.checked ? 'on' : 'off'}`;
     }).join('\n');
-    slashReply(`<pre>Toggles:\n${status}\n\nUsage: /toggle &lt;name&gt; [on|off]</pre>`);
+  slashReply(`<pre>Toggle durumları:\n${status}\n\nKullanım: /toggle &lt;name&gt; [on|off]</pre>`);
     return true;
   }
   _applyToggle(name, val);
@@ -1449,38 +1449,38 @@ async function _cmdTheme(args, ctx) {
   const customNames = Object.keys(custom);
   const presetNames = tm && tm.THEMES ? Object.keys(tm.THEMES) : [];
   if (!sub || !tm || !tm.THEMES) {
-    const customLabel = customNames.length ? `\nCustom: ${customNames.join(', ')}` : '';
-    slashReply(`Usage:\n  /theme &lt;name&gt; — Apply a preset or custom theme\n  /theme save &lt;name&gt; — Save current colors as a custom theme\n  /theme delete &lt;name&gt; — Delete a custom theme\nPresets: ${presetNames.join(', ')}${customLabel}`);
+    const customLabel = customNames.length ? `\nÖzel: ${customNames.join(', ')}` : '';
+    slashReply(`Kullanım:\n  /theme &lt;name&gt; — Hazır veya özel tema uygula\n  /theme save &lt;name&gt; — Geçerli renkleri özel tema olarak kaydet\n  /theme delete &lt;name&gt; — Özel temayı sil\nHazır temalar: ${presetNames.join(', ')}${customLabel}`);
     return true;
   }
   if (sub === 'save' && args[1]) {
     const saveName = args[1].toLowerCase().replace(/\s+/g, '-');
-    if (tm.THEMES[saveName]) { slashReply('Cannot overwrite a built-in theme.'); return true; }
+    if (tm.THEMES[saveName]) { slashReply('Yerleşik tema üzerine yazılamaz.'); return true; }
     const s = tm.getSaved();
     const colors = s ? s.colors : tm.THEMES.dark;
     tm.saveCustomTheme(saveName, colors);
     tm.save(saveName, colors);
-    await typewriterReply(`Custom theme "${saveName}" saved`);
+    await typewriterReply(`Özel tema "${saveName}" kaydedildi`);
     return true;
   }
   if (sub === 'delete' || sub === 'del' || sub === 'rm' || sub === 'remove') {
-    if (!args[1]) { slashReply('Usage: /theme delete &lt;name&gt; or /theme delete all'); return true; }
+    if (!args[1]) { slashReply('Kullanım: /theme delete &lt;name&gt; veya /theme delete all'); return true; }
     const delArg = args[1].toLowerCase().replace(/\s+/g, '-');
     if (delArg === 'all') {
-      if (!customNames.length) { slashReply('No custom themes to delete'); return true; }
+      if (!customNames.length) { slashReply('Silinecek özel tema yok'); return true; }
       for (const n of customNames) { if (tm.deleteCustomTheme) tm.deleteCustomTheme(n); }
-      await typewriterReply(`Deleted ${customNames.length} custom theme${customNames.length !== 1 ? 's' : ''}`);
+      await typewriterReply(`${customNames.length} özel tema silindi`);
       return true;
     }
     if (tm.deleteCustomTheme) tm.deleteCustomTheme(delArg);
-    await typewriterReply(`Theme "${delArg}" deleted`);
+    await typewriterReply(`Tema "${delArg}" silindi`);
     return true;
   }
   const name = sub;
   const colors = tm.THEMES[name] || custom[name];
   if (!colors) {
-    const customLabel = customNames.length ? ` | Custom: ${customNames.join(', ')}` : '';
-    slashReply(`Unknown theme "${name}". Available: ${presetNames.join(', ')}${customLabel}`);
+    const customLabel = customNames.length ? ` | Özel: ${customNames.join(', ')}` : '';
+    slashReply(`Bilinmeyen tema "${name}". Kullanılabilir: ${presetNames.join(', ')}${customLabel}`);
     return true;
   }
   tm.applyColors(colors);
@@ -1491,7 +1491,7 @@ async function _cmdTheme(args, ctx) {
     const sw = grid.querySelector(`[data-theme="${name}"]`);
     if (sw) sw.classList.add('active');
   }
-  await typewriterReply(`Theme: ${name}`);
+  await typewriterReply(`Tema: ${name}`);
   return true;
 }
 
@@ -1520,7 +1520,7 @@ async function _cmdModel(args, ctx) {
     `Geçerli model: ${ctx.esc(model || 'Hiçbiri seçilmedi')}`,
     endpoint ? `Endpoint: ${ctx.esc(endpoint)}` : 'Endpoint: kullanılamıyor',
     '',
-    'Usage: /model list to show all available models'
+    'Kullanım: tüm modelleri göstermek için /model list'
   ].join('\n')}</pre>`);
   return true;
 }
@@ -1561,7 +1561,7 @@ async function _cmdMemoryList(args, ctx) {
 
 async function _cmdMemoryAdd(args, ctx) {
   const text = args.join(' ');
-  if (!text) { slashReply('Usage: /memory add Your text here'); return true; }
+  if (!text) { slashReply('Kullanım: /memory add Your text here'); return true; }
   const res = await fetch(`${API_BASE}/api/memory/add`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -1596,7 +1596,7 @@ async function _cmdMemoryDelete(args, ctx) {
   }
 
   let memId = cleanArg;
-  if (!memId) { slashReply('Usage: /memory delete &lt;id&gt; or /m rm -rf to wipe all'); return true; }
+  if (!memId) { slashReply('Kullanım: /memory delete &lt;id&gt; veya tümünü silmek için /m rm -rf'); return true; }
   // Resolve short ID to full UUID and get preview
   let preview = memId.slice(0, 8);
   if (memId.length < 36) {
@@ -1613,7 +1613,7 @@ async function _cmdMemoryDelete(args, ctx) {
 
 async function _cmdMemorySearch(args, ctx) {
   const query = args.join(' ');
-  if (!query) { slashReply('Usage: /memory search query'); return true; }
+  if (!query) { slashReply('Kullanım: /memory search query'); return true; }
   const fd = new FormData(); fd.append('query', query);
   const res = await fetch(`${API_BASE}/api/memory/search`, { method: 'POST', body: fd, credentials: 'same-origin' });
   const data = await res.json();
@@ -1647,7 +1647,7 @@ async function _cmdSkills(args, ctx) {
 
   if (sub === 'search' || sub === 'find') {
     const query = rest.join(' ').trim();
-    if (!query) { slashReply('Usage: /skills search query'); return true; }
+    if (!query) { slashReply('Kullanım: /skills search query'); return true; }
     const res = await fetch(`${API_BASE}/api/skills/search`, {
       method: 'POST',
       credentials: 'same-origin',
@@ -1667,7 +1667,7 @@ async function _cmdSkills(args, ctx) {
 
   if (sub === 'view' || sub === 'cat' || sub === 'show') {
     const name = (rest[0] || '').trim();
-    if (!name) { slashReply('Usage: /skills view name'); return true; }
+    if (!name) { slashReply('Kullanım: /skills view name'); return true; }
     const res = await fetch(`${API_BASE}/api/skills/${encodeURIComponent(name)}/markdown`, { credentials: 'same-origin' });
     if (!res.ok) { slashReply(`Skill "${ctx.esc(name)}" was not found.`); return true; }
     const data = await res.json();
@@ -1677,11 +1677,11 @@ async function _cmdSkills(args, ctx) {
 
   if (sub === 'use' || sub === 'run') {
     const name = (rest[0] || '').trim();
-    if (!name) { slashReply('Usage: /skills use name request'); return true; }
+    if (!name) { slashReply('Kullanım: /skills use name request'); return true; }
     return _invokeSkillByName(name, rest.slice(1).join(' ').trim(), ctx);
   }
 
-  slashReply('Usage: /skills list | search query | view name | use name request');
+  slashReply('Kullanım: /skills list | search query | view name | use name request');
   return true;
 }
 
@@ -1695,14 +1695,14 @@ async function _cmdReloadSkills(args, ctx) {
 
 async function _cmdNote(args, ctx) {
   const text = args.join(' ');
-  if (!text) { slashReply('Usage: /note Your note here'); return true; }
+  if (!text) { slashReply('Kullanım: /note Notunu buraya yaz'); return true; }
   const res = await fetch(`${API_BASE}/api/notes`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: text, content: '', note_type: 'note', source: 'slash' })
   });
-  if (res.ok) await typewriterReply(`Note added: ${ctx.esc(text)}`);
-  else slashReply('Failed to save note');
+  if (res.ok) await typewriterReply(`Not eklendi: ${ctx.esc(text)}`);
+  else slashReply('Not kaydedilemedi');
   return true;
 }
 
@@ -1801,7 +1801,7 @@ async function _cmdTodo(args, ctx) {
   }
   // Treat everything after /todo (or after /todo add) as the todo text
   const rest = (sub === 'add' ? args.slice(1) : args).join(' ').trim();
-  if (!rest) { slashReply('Usage: /todo Your task here  ·  /todo list'); return true; }
+  if (!rest) { slashReply('Kullanım: /todo Your task here  ·  /todo list'); return true; }
   const res = await fetch(`${API_BASE}/api/notes`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -1814,7 +1814,7 @@ async function _cmdTodo(args, ctx) {
 
 async function _cmdEvent(args, ctx) {
   const raw = args.join(' ').trim();
-  if (!raw) { slashReply('Usage: /event tomorrow 14:00 Title  ·  /event in 30m Title  ·  /event 2026-04-20 15:00 Title'); return true; }
+  if (!raw) { slashReply('Kullanım: /event tomorrow 14:00 Title  ·  /event in 30m Title  ·  /event 2026-04-20 15:00 Title'); return true; }
   const parsed = _parseTimeSpec(raw);
   if (!parsed || !parsed.rest) { slashReply(`Could not parse time from: ${ctx.esc(raw)}`); return true; }
   const start = parsed.date;
@@ -1843,7 +1843,7 @@ async function _cmdEvent(args, ctx) {
 
 async function _cmdShell(args, ctx) {
   const cmd = args.join(' ');
-  if (!cmd) { slashReply('Usage: /sh command'); return true; }
+  if (!cmd) { slashReply('Kullanım: /sh command'); return true; }
   slashReply(`<pre>$ ${ctx.esc(cmd)}\nRunning...</pre>`);
   try {
     const res = await fetch(`${API_BASE}/api/shell/exec`, {
@@ -1885,7 +1885,7 @@ async function _cmdRagList(args, ctx) {
 
 async function _cmdRagAdd(args, ctx) {
   const dir = args.join(' ');
-  if (!dir) { slashReply('Usage: /rag add /path/to/directory'); return true; }
+  if (!dir) { slashReply('Kullanım: /rag add /path/to/directory'); return true; }
   const res = await fetch(`${API_BASE}/api/personal/add_directory`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -1924,7 +1924,7 @@ async function _cmdRagRemove(args, ctx) {
   }
 
   const dir = cleanArg;
-  if (!dir) { slashReply('Usage: /rag remove /path or /rag rm -rf to remove all'); return true; }
+  if (!dir) { slashReply('Kullanım: /rag remove /path veya tümünü kaldırmak için /rag rm -rf'); return true; }
   const res = await fetch(`${API_BASE}/api/personal/remove_directory?directory=${encodeURIComponent(dir)}`, {
     method: 'DELETE', credentials: 'same-origin'
   });
@@ -1937,7 +1937,7 @@ async function _cmdRagRemove(args, ctx) {
 
 async function _cmdWebSearch(args, ctx) {
   const query = args.join(' ');
-  if (!query) { slashReply('Usage: /search &lt;query&gt;'); return true; }
+  if (!query) { slashReply('Kullanım: /search &lt;query&gt;'); return true; }
   // Enable web toggle for this search, then fall through to normal chat
   const chk = document.getElementById('web-toggle');
   const btn = document.getElementById('web-toggle-btn');
@@ -1951,7 +1951,7 @@ async function _cmdWebSearch(args, ctx) {
 
 async function _cmdSearch(args, ctx) {
   const query = args.join(' ');
-  if (!query) { slashReply('Usage: /find &lt;query&gt;'); return true; }
+  if (!query) { slashReply('Kullanım: /find &lt;query&gt;'); return true; }
   const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}&limit=20`, { credentials: 'same-origin' });
   if (res.ok) {
     const data = await res.json();
@@ -2068,7 +2068,7 @@ async function _cmdCompact(args, ctx) {
 
 async function _cmdTts(args, ctx) {
   const text = args.join(' ');
-  if (!text) { slashReply('Usage: /tts &lt;text to speak&gt;'); return true; }
+  if (!text) { slashReply('Kullanım: /tts &lt;text to speak&gt;'); return true; }
   slashReply('Synthesizing...');
   try {
     const res = await fetch(`${API_BASE}/api/tts/synthesize`, {
@@ -5137,14 +5137,14 @@ async function _cmdSetup(args, ctx) {
           tm.save(themeName, colors);
           await typewriterReply(`Theme: ${themeName}`);
         } else {
-          const customLabel = customKeys.length ? ` | Custom: ${customKeys.join(', ')}` : '';
-          slashReply(`Unknown theme "${themeName}". Available: ${presets.join(', ')}${customLabel}`);
+          const customLabel = customKeys.length ? ` | Özel: ${customKeys.join(', ')}` : '';
+          slashReply(`Bilinmeyen tema "${themeName}". Kullanılabilir: ${presets.join(', ')}${customLabel}`);
         }
         return true;
       }
 
       const current = (Storage.getJSON(Storage.KEYS.THEME, {}).name) || 'dark';
-      const customLabel = customKeys.length ? `\n\nCustom: ${customKeys.join(', ')}` : '';
+      const customLabel = customKeys.length ? `\n\nÖzel: ${customKeys.join(', ')}` : '';
       await typewriterReply(`Current theme: ${current}\n\nAvailable: ${presets.join(', ')}${customLabel}\n\nType a theme name to switch.`);
       setupMode = 'theme';
       return true;
@@ -5792,22 +5792,22 @@ const COMMANDS = {
   chats: {
     alias: ['chat', 'session', 'sessions', 's'],
     category: 'Chats',
-    help: 'Manage chat sessions',
+    help: 'Sohbetleri yönet',
     default: 'info',
     subs: {
-      'new':         { handler: _cmdSessionNew,         alias: ['create','mkdir'], help: 'Create new chat',             usage: '/chats new [name]' },
-      'delete':      { handler: _cmdSessionDelete,      alias: ['del','rm'],       help: 'Delete chat',                 usage: '/chats delete [id]' },
-      'archive':     { handler: _cmdSessionArchive,     alias: ['tar'],            help: 'Archive chat',                usage: '/chats archive [id]' },
+      'new':         { handler: _cmdSessionNew,         alias: ['create','mkdir'], help: 'Yeni sohbet oluştur',             usage: '/chats new [name]' },
+      'delete':      { handler: _cmdSessionDelete,      alias: ['del','rm'],       help: 'Sohbeti sil',                 usage: '/chats delete [id]' },
+      'archive':     { handler: _cmdSessionArchive,     alias: ['tar'],            help: 'Sohbeti arşivle',                usage: '/chats archive [id]' },
       'rename':      { handler: _cmdSessionRename,      alias: ['mv'],             help: 'Geçerli sohbeti yeniden adlandır',         usage: '/chats rename Name' },
-      'favorite':    { handler: _cmdSessionImportant,   alias: ['pin','important'], help: 'Mark as favorite',          usage: '/chats favorite' },
-      'unfavorite':  { handler: _cmdSessionUnimportant, alias: ['unpin','unimportant'], help: 'Unmark favorite',       usage: '/chats unfavorite' },
-      'fork':        { handler: _cmdSessionFork,        alias: ['cp'],             help: 'Fork chat (keep first N msgs)', usage: '/chats fork [N]' },
-      'truncate':    { handler: _cmdSessionTruncate,    alias: [],                 help: 'Delete older messages, keep last N', usage: '/chats truncate N' },
-      'switch':      { handler: _cmdSessionSwitch,      alias: ['goto','cd'],      help: 'Switch to chat by name/id',    usage: '/chats switch name' },
-      'sort':        { handler: _cmdSessionSort,        alias: [],                 help: 'Auto-sort into folders',      usage: '/chats sort' },
-      'info':        { handler: _cmdSessionInfo,        alias: ['stat'],           help: 'Show chat details',           usage: '/chats info' },
-      'clear':       { handler: _cmdSessionClear,       alias: [],                 help: 'Clear chat display',          usage: '/chats clear' },
-      'export':      { handler: _cmdSessionExport,      alias: ['cat'],            help: 'Download as markdown',        usage: '/chats export' }
+      'favorite':    { handler: _cmdSessionImportant,   alias: ['pin','important'], help: 'Favori olarak işaretle',          usage: '/chats favorite' },
+      'unfavorite':  { handler: _cmdSessionUnimportant, alias: ['unpin','unimportant'], help: 'Favoriden çıkar',       usage: '/chats unfavorite' },
+      'fork':        { handler: _cmdSessionFork,        alias: ['cp'],             help: 'Sohbet fork’u oluştur (ilk N mesajı koru)', usage: '/chats fork [N]' },
+      'truncate':    { handler: _cmdSessionTruncate,    alias: [],                 help: 'Eski mesajları sil, son N mesajı koru', usage: '/chats truncate N' },
+      'switch':      { handler: _cmdSessionSwitch,      alias: ['goto','cd'],      help: 'Ad/ID ile sohbete geç',    usage: '/chats switch name' },
+      'sort':        { handler: _cmdSessionSort,        alias: [],                 help: 'Klasörlere otomatik sırala',      usage: '/chats sort' },
+      'info':        { handler: _cmdSessionInfo,        alias: ['stat'],           help: 'Sohbet ayrıntılarını göster',           usage: '/chats info' },
+      'clear':       { handler: _cmdSessionClear,       alias: [],                 help: 'Sohbet görünümünü temizle',          usage: '/chats clear' },
+      'export':      { handler: _cmdSessionExport,      alias: ['cat'],            help: 'Markdown olarak indir',        usage: '/chats export' }
     }
   },
   toggle: {
@@ -5822,7 +5822,7 @@ const COMMANDS = {
       'rag':       { handler: _cmdToggleRag,       alias: [],                  help: 'RAG aç/kapat',              usage: '/toggle rag' },
       'research':  { handler: _cmdToggleResearch,  alias: ['r'],               help: 'Deep research aç/kapat',    usage: '/toggle research' },
       'doc':       { handler: _cmdToggleDoc,       alias: [],     help: 'Belge düzenleyiciyi aç/kapat',  usage: '/toggle doc' },
-      'sidebar':   { handler: _cmdToggleSidebar,   alias: ['sb'], help: 'Cycle sidebar (full/mini/off)', usage: '/toggle sidebar [1|2|3]' },
+      'sidebar':   { handler: _cmdToggleSidebar,   alias: ['sb'], help: 'Sidebar modunu değiştir (tam/mini/kapalı)', usage: '/toggle sidebar [1|2|3]' },
       '_show':     { handler: _cmdToggleShow,      alias: [],     help: 'Tüm toggle durumlarını göster',  usage: '/toggle' }
     }
   },
@@ -5837,26 +5837,26 @@ const COMMANDS = {
   memory: {
     alias: ['m'],
     category: 'Memory',
-    help: 'Manage persistent memories',
+    help: 'Kalıcı hafızaları yönet',
     default: 'list',
     subs: {
-      'list':   { handler: _cmdMemoryList,   alias: ['ls'],          help: 'List all memories',   usage: '/memory list' },
-      'add':    { handler: _cmdMemoryAdd,    alias: ['echo'],        help: 'Save a memory',       usage: '/memory add text' },
-      'delete': { handler: _cmdMemoryDelete, alias: ['del', 'rm'],   help: 'Delete by ID',        usage: '/memory delete id' },
-      'search': { handler: _cmdMemorySearch, alias: ['grep'],        help: 'Search memories',     usage: '/memory search q' }
+      'list':   { handler: _cmdMemoryList,   alias: ['ls'],          help: 'Tüm hafızaları listele',   usage: '/memory list' },
+      'add':    { handler: _cmdMemoryAdd,    alias: ['echo'],        help: 'Hafıza kaydet',       usage: '/memory add text' },
+      'delete': { handler: _cmdMemoryDelete, alias: ['del', 'rm'],   help: 'ID ile sil',        usage: '/memory delete id' },
+      'search': { handler: _cmdMemorySearch, alias: ['grep'],        help: 'Hafızalarda ara',     usage: '/memory search q' }
     }
   },
   skills: {
     alias: ['skill'],
     category: 'Memory',
-    help: 'List, search, inspect, or run skills',
+    help: 'Yetenekleri listele, ara, incele veya çalıştır',
     handler: _cmdSkills,
     usage: '/skills list | search query | view name | use name request',
   },
   'reload-skills': {
     alias: ['reload_skills'],
     category: 'Memory',
-    help: 'Refresh the slash skill catalog',
+    help: 'Slash yetenek kataloğunu yenile',
     handler: _cmdReloadSkills,
     usage: '/reload-skills',
   },
@@ -5875,7 +5875,7 @@ const COMMANDS = {
   todo: {
     alias: ['td'],
     category: 'Productivity',
-    help: 'Add or list todos',
+    help: 'Yapılacak ekle veya listele',
     handler: _cmdTodo,
     noUserBubble: true,
     usage: '/todo Your task  ·  /todo list',
@@ -5883,7 +5883,7 @@ const COMMANDS = {
   event: {
     alias: ['ev'],
     category: 'Productivity',
-    help: 'Create a calendar event',
+    help: 'Takvim etkinliği oluştur',
     handler: _cmdEvent,
     noUserBubble: true,
     usage: '/event tomorrow 14:00 Team call',
@@ -5891,7 +5891,7 @@ const COMMANDS = {
   setup: {
     alias: ['su', 'seutp'],
     category: 'Getting started',
-    help: 'Add local or API model endpoints',
+    help: 'Yerel veya API model endpointleri ekle',
     handler: _cmdSetup,
     usage: '/setup local URL  ·  /setup groq KEY  ·  /setup copilot  ·  /setup chatgpt-subscription',
     // Provider subs so the autocomplete popup surfaces "/setup deepseek",
@@ -5912,10 +5912,10 @@ const COMMANDS = {
       ollama:     { help: 'Ollama Cloud',  usage: '/setup ollama KEY',          handler: (a, c) => _cmdSetup(['ollama',     ...a], c) },
       copilot:    { help: 'GitHub Copilot', usage: '/setup copilot',            handler: (a, c) => _cmdSetup(['copilot',    ...a], c) },
       'chatgpt-subscription': { help: 'ChatGPT Subscription', alias: ['codex'], usage: '/setup chatgpt-subscription', handler: (a, c) => _cmdSetup(['chatgpt-subscription', ...a], c) },
-      local:      { help: 'Local model server (vLLM / LM Studio / llama.cpp / Ollama)',
+      local:      { help: 'Yerel model sunucusu (vLLM / LM Studio / llama.cpp / Ollama)',
                     usage: '/setup local http://localhost:8000/v1',
                     handler: (a, c) => _cmdSetup(['local', ...a], c) },
-      endpoint:   { help: 'Open the endpoint manager in Settings',
+      endpoint:   { help: 'Ayarlar’da endpoint yöneticisini aç',
                     usage: '/setup endpoint',
                     handler: (a, c) => _cmdSetup(['endpoint', ...a], c) },
     },
@@ -5923,91 +5923,91 @@ const COMMANDS = {
   demo: {
     alias: ['tour'],
     category: 'Tours',
-    help: 'Full guided product tour',
+    help: 'Tam rehberli ürün turu',
     handler: _cmdDemo,
     usage: '/demo'
   },
   'tour-compare': {
     alias: ['compare-tour'],
     category: 'Tours',
-    help: 'Model comparison tour',
+    help: 'Model karşılaştırma turu',
     handler: _cmdTourCompare,
     usage: '/tour-compare'
   },
   'tour-cookbook': {
     alias: ['cookbook-tour'],
     category: 'Tours',
-    help: 'Cookbook tour: hardware, downloads, serving',
+    help: 'Cookbook turu: donanım, indirme, servis etme',
     handler: _cmdTourCookbook,
     usage: '/tour-cookbook'
   },
   'tour-research': {
     alias: ['research-tour'],
     category: 'Tours',
-    help: 'Deep Research tour',
+    help: 'Deep Research turu',
     handler: _cmdTourResearch,
     usage: '/tour-research'
   },
   'tour-library': {
     alias: ['library-tour', 'tour-doc', 'tour-document', 'doc-tour', 'document-tour'],
     category: 'Tours',
-    help: 'Library and document editor tour',
+    help: 'Kütüphane ve doküman editörü turu',
     handler: _cmdTourLibrary,
     usage: '/tour-library'
   },
   'tour-theme': {
     alias: ['theme-tour'],
     category: 'Tours',
-    help: 'Theme editor tour',
+    help: 'Tema editörü turu',
     handler: _cmdTourTheme,
     usage: '/tour-theme'
   },
   'tour-settings': {
     alias: ['tour-setting', 'settings-tour'],
     category: 'Tours',
-    help: 'Settings tour: models, integrations, appearance',
+    help: 'Ayarlar turu: modeller, entegrasyonlar, görünüm',
     handler: _cmdTourSettings,
     usage: '/tour-settings'
   },
   'tour-gallery': {
     alias: ['gallery-tour'],
     category: 'Tours',
-    help: 'Gallery tour: photos, albums, editor',
+    help: 'Galeri turu: fotoğraflar, albümler, editör',
     handler: _cmdTourGallery,
     usage: '/tour-gallery'
   },
   'tour-brain': {
     alias: ['brain-tour', 'tour-memory', 'memory-tour'],
     category: 'Tours',
-    help: 'Brain tour: memories, tidy, skills, settings',
+    help: 'Hafıza turu: hafızalar, toparlama, yetenekler, ayarlar',
     handler: _cmdTourBrain,
     usage: '/tour-brain'
   },
   'tour-task-1': {
     alias: ['tour-task', 'tour-tasks', 'tour-tasks-1', 'tasks-tour', 'tasks-tour-1'],
     category: 'Tours',
-    help: 'Tasks tour: built-ins, runs, pause controls',
+    help: 'Görevler turu: hazır görevler, çalıştırmalar, duraklatma kontrolleri',
     handler: _cmdTourTask1,
     usage: '/tour-task-1'
   },
   'tour-task-2': {
     alias: ['tour-tasks-2', 'tasks-tour-2'],
     category: 'Tours',
-    help: 'Tasks tour: adding and managing tasks',
+    help: 'Görevler turu: görev ekleme ve yönetme',
     handler: _cmdTourTask2,
     usage: '/tour-task-2'
   },
   prompt: {
     alias: [],
     category: 'Getting started',
-    help: 'Send a random starter prompt',
+    help: 'Rastgele bir başlangıç promptu gönder',
     handler: _cmdPrompt,
     usage: '/prompt'
   },
   theme: {
     alias: [],
     category: 'Settings',
-    help: 'Change color theme',
+    help: 'Renk temasını değiştir',
     handler: _cmdTheme,
     usage: '/theme name'
   },
@@ -6022,70 +6022,70 @@ const COMMANDS = {
     alias: ['show'],
     category: 'Utility',
     hidden: true,
-    help: 'Open a tool panel',
+    help: 'Bir araç paneli aç',
     handler: _cmdOpen,
     usage: '/open Cookbook'
   },
   cookbook: {
     alias: ['cook'],
     category: 'Tools',
-    help: 'Open Cookbook; use "serve" to jump to model serving',
+    help: 'Cookbook’u aç; model serving bölümüne gitmek için "serve" kullan',
     handler: (args, ctx) => _cmdToolPanel('cookbook', args, ctx),
     usage: '/cookbook  ·  /cookbook serve qwen'
   },
   email: {
     alias: ['mail', 'inbox'],
     category: 'Tools',
-    help: 'Open Email',
+    help: 'Email panelini aç',
     handler: (args, ctx) => _cmdToolPanel('email', args, ctx),
     usage: '/email'
   },
   notes: {
     alias: [],
     category: 'Tools',
-    help: 'Open Notes',
+    help: 'Notları aç',
     handler: (args, ctx) => _cmdToolPanel('notes', args, ctx),
     usage: '/notes'
   },
   tasks: {
     alias: [],
     category: 'Tools',
-    help: 'Open Tasks',
+    help: 'Görevleri aç',
     handler: (args, ctx) => _cmdToolPanel('tasks', args, ctx),
     usage: '/tasks'
   },
   brain: {
     alias: ['memories'],
     category: 'Tools',
-    help: 'Open Brain',
+    help: 'Brain panelini aç',
     handler: (args, ctx) => _cmdToolPanel('brain', args, ctx),
     usage: '/brain'
   },
   library: {
     alias: ['docs', 'documents'],
     category: 'Tools',
-    help: 'Open Library',
+    help: 'Kütüphaneyi aç',
     handler: (args, ctx) => _cmdToolPanel('library', args, ctx),
     usage: '/library'
   },
   gallery: {
     alias: ['photos'],
     category: 'Tools',
-    help: 'Open Gallery',
+    help: 'Galeriyi aç',
     handler: (args, ctx) => _cmdToolPanel('gallery', args, ctx),
     usage: '/gallery'
   },
   research: {
     alias: [],
     category: 'Tools',
-    help: 'Open Deep Research',
+    help: 'Deep Research aç',
     handler: (args, ctx) => _cmdToolPanel('research', args, ctx),
     usage: '/research'
   },
   compare: {
     alias: [],
     category: 'Tools',
-    help: 'Open Compare',
+    help: 'Karşılaştırmayı aç',
     handler: (args, ctx) => _cmdToolPanel('compare', args, ctx),
     usage: '/compare'
   },
@@ -6114,7 +6114,7 @@ const COMMANDS = {
     alias: ['ws', 'websearch'],
     category: 'Utility',
     hidden: true,
-    help: 'Web search (sends query with web enabled)',
+    help: 'Web araması (sorguyu web açıkken gönderir)',
     handler: _cmdWebSearch,
     noUserBubble: true,
     usage: '/search query'
@@ -6123,7 +6123,7 @@ const COMMANDS = {
     alias: ['search-history'],
     category: 'Utility',
     hidden: true,
-    help: 'Search all conversations',
+    help: 'Tüm sohbetlerde ara',
     handler: _cmdSearch,
     usage: '/find query'
   },
@@ -6131,21 +6131,21 @@ const COMMANDS = {
     alias: ['df'],
     category: 'Utility',
     hidden: true,
-    help: 'Database statistics',
+    help: 'Veritabanı istatistikleri',
     handler: _cmdStats,
     usage: '/stats'
   },
   usage: {
     alias: ['cost', 'tokens'],
     category: 'Utility',
-    help: 'Show local usage for the current chat',
+    help: 'Geçerli sohbetin yerel kullanımını göster',
     handler: _cmdUsage,
     usage: '/usage'
   },
   compact: {
     alias: [],
     category: 'Utility',
-    help: 'Compact older chat messages',
+    help: 'Eski sohbet mesajlarını sıkıştır',
     handler: _cmdCompact,
     usage: '/compact'
   },
@@ -6153,7 +6153,7 @@ const COMMANDS = {
     alias: ['exec', 'run', 'shell'],
     category: 'Utility',
     hidden: true,
-    help: 'Run a shell command',
+    help: 'Shell komutu çalıştır',
     handler: _cmdShell,
     usage: '/sh command'
   },
@@ -6161,7 +6161,7 @@ const COMMANDS = {
     alias: ['keys', 'keybinds', 'bind'],
     category: 'Utility',
     hidden: true,
-    help: 'Show keyboard shortcuts',
+    help: 'Klavye kısayollarını göster',
     handler: _cmdShortcuts,
     usage: '/shortcuts'
   },
@@ -6169,14 +6169,14 @@ const COMMANDS = {
     alias: ['?', 'man', 'commands'],
     category: 'Utility',
     hidden: true,
-    help: 'This help',
+    help: 'Bu yardım',
     handler: _cmdHelp,
     usage: '/help'
   },
   note: {
     alias: ['n'],
     category: 'Memory',
-    help: 'Quick-save a note',
+    help: 'Hızlı not kaydet',
     handler: _cmdNote,
     usage: '/note text'
   },
