@@ -17,12 +17,13 @@
     dark:'none', light:'dots', midnight:'rain', paper:'dots',
     cyberpunk:'synapse', retrowave:'embers', forest:'petals',
     ocean:'constellations', terminal:'perlin-flow', organs:'rain',
-    ume:'petals', cute:'sparkles'
+    ume:'petals', cute:'sparkles', usseus:'rain'
   };
   var THEME_DEFAULT_EFFECT_COLOR = {
-    midnight:'#ffffff', organs:'#451616', cute:'#ff8cb8', ume:'#f5a0c0'
+    midnight:'#ffffff', organs:'#451616', cute:'#ff8cb8', ume:'#f5a0c0',
+    usseus:'#d8b06f'
   };
-  var THEME_DEFAULT_INTENSITY = { midnight:0.5, terminal:0.8, organs:0.65 };
+  var THEME_DEFAULT_INTENSITY = { midnight:0.5, terminal:0.8, organs:0.65, usseus:0.32 };
   try {
     var t = JSON.parse(localStorage.getItem('odysseus-theme'));
     var s = document.documentElement.style;
@@ -93,9 +94,13 @@
      localStorage â€” renders the login page in the same palette as the rest
      of the app instead of a different greys+offwhite scheme. */
   :root {
-    --bg: #282c34; --fg: #9cdef2; --panel: #111; --border: #355a66;
-    --red: #e06c75; --green: #50fa7b;
-    --bg-effect-intensity: 1;
+    --bg: #07090c; --fg: #f4ead8; --panel: #10141a; --border: rgba(218, 178, 112, 0.34);
+    --red: #d8b06f; --green: #50fa7b;
+    --brand-color: #d8b06f;
+    --input-bg: #11151b;
+    --input-border: rgba(218, 178, 112, 0.35);
+    --bg-effect-color: #d8b06f;
+    --bg-effect-intensity: 0.32;
   }
   /* Background patterns â€” mirrors static/style.css "Background Patterns"
      block so the theme's chosen bgPattern renders on login too. The
@@ -117,15 +122,26 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: 'Fira Code', monospace;
-    background: var(--bg); color: var(--fg);
+    background:
+      radial-gradient(circle at 50% -12%, rgba(218, 178, 112, 0.16), transparent 34rem),
+      radial-gradient(circle at 8% 18%, rgba(241, 212, 154, 0.08), transparent 22rem),
+      linear-gradient(180deg, #0b0d11 0%, var(--bg) 58%, #050608 100%);
+    color: var(--fg);
     display: flex; justify-content: center; align-items: flex-start;
     min-height: 100vh; min-height: 100dvh;
     padding-top: 15vh;
     transition: padding-top 0.2s ease;
   }
   .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    background:
+      linear-gradient(180deg, rgba(18, 22, 29, 0.92), rgba(8, 10, 14, 0.94));
+    border: 1px solid rgba(218, 178, 112, 0.38);
+    border-radius: 16px;
     padding: 2rem; width: 360px; max-width: 90vw;
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(241, 212, 154, 0.08);
+    backdrop-filter: blur(18px);
     /* Sit above the bg-effect canvases (which spawn at z-index:0) so the
        falling rain / drifting petals / etc. don't streak across the
        login form. */
@@ -168,10 +184,14 @@
   label { display: block; font-size: 0.85rem; margin-bottom: 0.3rem; color: color-mix(in srgb, var(--fg) 65%, transparent); }
   input:not(.remember-check) {
     width: 100%; padding: 0.6rem 0.8rem; margin-bottom: 1rem;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input-bg, var(--bg)); border: 1px solid var(--input-border, var(--border)); border-radius: 8px;
     color: var(--fg); font-size: 0.95rem; font-family: 'Fira Code', monospace;
   }
-  input:focus { outline: none; border-color: var(--red); }
+  input:focus {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(218, 178, 112, 0.12);
+  }
   /* On touch devices keep inputs at >=16px so iOS Safari doesn't zoom the whole
      page when a field is focused (it auto-zooms any focused input under 16px).
      This page has its own inline styles, so it doesn't inherit the main app's
@@ -193,10 +213,13 @@
     border: none; border-radius: 6px;
     /* Darken the brand red slightly so #fff label text clears the WCAG AA
        4.5:1 contrast threshold (plain --red #e06c75 only reaches ~3.2:1). */
-    background: color-mix(in srgb, var(--red) 78%, #000); color: #fff; font-size: 1rem; cursor: pointer;
+    background: linear-gradient(135deg, var(--red), color-mix(in srgb, var(--red) 74%, #fff));
+    color: #17120a; font-size: 1rem; cursor: pointer;
     font-weight: 600; font-family: 'Fira Code', monospace;
   }
-  button:hover { background: color-mix(in srgb, var(--red) 66%, black); }
+  button:hover {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--red) 88%, #fff), color-mix(in srgb, var(--red) 66%, #fff));
+  }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   .error { color: #e55; font-size: 0.85rem; margin-bottom: 0.75rem; display: none; }
   .toggle { text-align: center; margin-top: calc(1rem + 4px); font-size: 0.85rem; color: color-mix(in srgb, var(--fg) 50%, transparent); }
@@ -350,6 +373,19 @@
 
   const rememberToggle = document.getElementById('rememberToggle');
 
+  function trAuthError(message) {
+    const m = String(message || '').trim();
+    const map = {
+      'Invalid credentials': 'Kullanıcı adı veya parola hatalı.',
+      'Invalid code': 'Kod geçersiz.',
+      'Login failed': 'Giriş başarısız.',
+      'Signup disabled': 'Hesap oluşturma kapalı.',
+      'Username required': 'Kullanıcı adı gerekli.',
+      'Password required': 'Parola gerekli.'
+    };
+    return map[m] || m || 'İşlem başarısız.';
+  }
+
   function setMode(m) {
     mode = m;
     errEl.style.display = 'none';
@@ -438,11 +474,11 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Invalid code');
-        if (!data.ok) throw new Error('Giriş failed');
+        if (!data.ok) throw new Error('Login failed');
         form._totpMode = false;
         finishGiriş();
       } catch (err) {
-        errEl.textContent = err.message;
+        errEl.textContent = trAuthError(err.message);
         errEl.style.display = 'block';
         submitBtn.disabled = false;
       }
@@ -495,7 +531,7 @@
           return;
         }
       } catch (err) {
-        errEl.textContent = err.message;
+        errEl.textContent = trAuthError(err.message);
         errEl.style.display = 'block';
         submitBtn.disabled = false;
         return;
@@ -531,7 +567,7 @@
         body: JSON.stringify(loginBody)
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Giriş failed');
+      if (!res.ok) throw new Error(data.detail || 'Login failed');
       return data;
     }
     try {
@@ -544,17 +580,17 @@
         form._totpMode = true;
         const totpWrap = document.createElement('div');
         totpWrap.style.cssText = 'margin-top:12px;';
-        totpWrap.innerHTML = '<label for="totp-input" style="font-size:0.85em;opacity:0.7;display:block;margin-bottom:4px;">2FA Code</label><input type="text" id="totp-input" placeholder="Enter 6-digit code" aria-label="Two-factor authentication code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" style="width:100%;padding:10px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:8px;font-size:14px;box-sizing:border-box;text-align:center;letter-spacing:4px;">';
+        totpWrap.innerHTML = '<label for="totp-input" style="font-size:0.85em;opacity:0.7;display:block;margin-bottom:4px;">2FA kodu</label><input type="text" id="totp-input" placeholder="6 haneli kodu gir" aria-label="İki faktörlü doğrulama kodu" autocomplete="one-time-code" inputmode="numeric" maxlength="8" style="width:100%;padding:10px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:8px;font-size:14px;box-sizing:border-box;text-align:center;letter-spacing:4px;">';
         const formEl = submitBtn.parentElement;
         formEl.insertBefore(totpWrap, submitBtn);
         const totpInput = document.getElementById('totp-input');
         totpInput.focus();
-        submitBtn.textContent = 'Verify';
+        submitBtn.textContent = 'Doğrula';
         return;
       }
       finishGiriş();
     } catch (err) {
-      errEl.textContent = err.message;
+      errEl.textContent = trAuthError(err.message);
       errEl.style.display = 'block';
       submitBtn.disabled = false;
       return;

@@ -9,6 +9,14 @@ import { makeWindowDraggable } from './windowDrag.js';
 import { snapModalToZone } from './tileManager.js';
 
 export const THEMES = {
+  usseus:     { bg:'#07090c', fg:'#f4ead8', panel:'#10141a', border:'#5a4930', red:'#d8b06f',
+                advanced: { brandColor:'#d8b06f', accentPrimary:'#d8b06f',
+                            sendBtnBg:'#d8b06f', sendBtnHover:'#f1d49a',
+                            userBubbleBg:'#171a20', aiBubbleBg:'#0f1116',
+                            bubbleBorder:'rgba(218,178,112,0.28)',
+                            sidebarBg:'#090b0f', sectionAccent:'#d8b06f',
+                            inputBg:'#11151b', inputBorder:'rgba(218,178,112,0.35)',
+                            toggleActive:'#d8b06f', accentError:'#ef6b73' } },
   dark:       { bg:'#282c34', fg:'#9cdef2', panel:'#111111', border:'#355a66', red:'#e06c75' },
   light:      { bg:'#f0ebe3', fg:'#5a5248', panel:'#faf6f0', border:'#d4cdc2', red:'#c47d5a' },
   midnight:   { bg:'#0d1117', fg:'#c9d1d9', panel:'#161b22', border:'#30363d', red:'#f85149' },
@@ -31,7 +39,7 @@ export const THEMES = {
   cute:       { bg:'#fff0f5', fg:'#d4608a', panel:'#fff8fa', border:'#f0c0d0', red:'#ff6b9d' },
 };
 
-const DEFAULT_THEME = 'dark';
+const DEFAULT_THEME = 'usseus';
 const LS_KEY = 'odysseus-theme';
 const CUSTOM_THEMES_KEY = 'odysseus-custom-themes';
 
@@ -46,6 +54,7 @@ const MAX_CUSTOM_THEMES = 8;
 
 // Default background patterns for built-in themes
 const THEME_DEFAULT_PATTERN = {
+  usseus:     'rain',
   dark:       'none',
   light:      'dots',
   midnight:   'rain',
@@ -62,6 +71,7 @@ const THEME_DEFAULT_PATTERN = {
 
 // Default effect colors for specific themes (overrides --fg)
 const THEME_DEFAULT_EFFECT_COLOR = {
+  usseus:     '#d8b06f',
   midnight:   '#ffffff',
   organs:     '#451616',
   cute:       '#ff8cb8',
@@ -70,6 +80,7 @@ const THEME_DEFAULT_EFFECT_COLOR = {
 
 // Default effect intensity (0..1) per theme. Any theme not listed defaults to 1.
 const THEME_DEFAULT_INTENSITY = {
+  usseus:     0.32,
   midnight:   0.5,
   terminal:   0.8,
   organs:     0.65,
@@ -77,6 +88,7 @@ const THEME_DEFAULT_INTENSITY = {
 
 // Default frosted-glass state per theme. Themes not listed default to false.
 const THEME_DEFAULT_FROSTED = {
+  usseus:     true,
   lavender:   true,
 };
 
@@ -643,7 +655,7 @@ export function initThemeUI() {
         <span style="background:${c.fg}"></span>
         <span style="background:${c.red}"></span>
       </div>
-      ${name === 'dark' ? 'original' : (name === 'gpt' ? 'GPT' : name)}
+      ${name === 'dark' ? 'original' : (name === 'gpt' ? 'GPT' : (name === 'usseus' ? 'UsSeus' : name))}
     </div>
   `).join('');
 
