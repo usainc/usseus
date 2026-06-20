@@ -34,6 +34,12 @@ gerçek işletim sistemi komutları çalıştırabilir; workspace bir OS sandbox
 değildir. API key, `.env`, `data/` ve `logs/` içerikleri repo'ya konmaz.
 Odysseus fork/upstream attribution korunur.
 
+İlk açılışta `data/auth.json` içinde kullanıcı yoksa login ekranı
+`UsSeus İlk Kurulum` modunu gösterir ve ilk admin hesabı burada oluşturulur.
+Admin oluşturulduktan sonra ilk kurulum endpoint'i kapanır; public kayıt kapalı
+kalır. Default parola yoktur ve parola kaybedilirse local recovery ayrıca
+planlanmalıdır.
+
 ## Quick Start
 
 > `dev` is the default branch and gets the newest changes first. Use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main) if you want the more curated branch.

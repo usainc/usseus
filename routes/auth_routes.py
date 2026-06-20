@@ -95,13 +95,29 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         token = request.cookies.get(SESSION_COOKIE)
         return auth_manager.get_username_for_token(token)
 
-    @router.post("/setup")
-    async def first_run_setup(body: SetupRequest, request: Request):
+    def _setup_required() -> bool:
+        return not auth_manager.is_configured
+
+    def _reject_cross_site_setup(request: Request) -> None:
+        headers = getattr(request, "headers", {})
+        site = (headers.get("sec-fetch-site") or "").lower()
+        if site == "cross-site":
+            raise HTTPException(403, "Cross-site setup request rejected")
+        origin = headers.get("origin")
+        if not origin:
+            return
+        expected = f"{request.url.scheme}://{headers.get('host', '')}"
+        if origin.rstrip("/") != expected.rstrip("/"):
+            raise HTTPException(403, "Cross-site setup request rejected")
+
+    async def _create_first_admin(body: SetupRequest, request: Request):
         """Create initial admin account. Only works if no accounts exist."""
-        if not _setup_limiter.check(request.client.host):
-            raise HTTPException(429, "Too many requests — try again later")
+        _reject_cross_site_setup(request)
+        host = request.client.host if request.client else "unknown"
+        if not _setup_limiter.check(host):
+            raise HTTPException(429, "Too many requests - try again later")
         if auth_manager.is_configured:
-            raise HTTPException(400, "Already configured")
+            raise HTTPException(403, "Already configured")
         if len(body.password) < PASSWORD_MIN_LENGTH:
             raise HTTPException(400, f"Password must be at least {PASSWORD_MIN_LENGTH} characters")
         if len(body.username.strip()) < 1:
@@ -112,6 +128,18 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         if not ok:
             raise HTTPException(500, "Setup failed")
         return {"ok": True, "message": "Admin account created"}
+
+    @router.get("/setup-status")
+    async def setup_status():
+        return {"setup_required": _setup_required()}
+
+    @router.post("/setup")
+    async def first_run_setup(body: SetupRequest, request: Request):
+        return await _create_first_admin(body, request)
+
+    @router.post("/setup-first-admin")
+    async def setup_first_admin(body: SetupRequest, request: Request):
+        return await _create_first_admin(body, request)
 
     @router.post("/signup")
     async def signup(body: SignupRequest, request: Request):

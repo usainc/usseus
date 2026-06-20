@@ -123,6 +123,30 @@ def _setup_endpoint(auth_manager):
     raise AssertionError("setup route not found")
 
 
+def _setup_first_admin_endpoint(auth_manager):
+    sys.modules.pop("routes.auth_routes", None)
+    _real_core_package()
+    from routes.auth_routes import SetupRequest, setup_auth_routes
+
+    router = setup_auth_routes(auth_manager)
+    for route in router.routes:
+        if getattr(route, "path", None) == "/api/auth/setup-first-admin":
+            return route.endpoint, SetupRequest
+    raise AssertionError("setup-first-admin route not found")
+
+
+def _setup_status_endpoint(auth_manager):
+    sys.modules.pop("routes.auth_routes", None)
+    _real_core_package()
+    from routes.auth_routes import setup_auth_routes
+
+    router = setup_auth_routes(auth_manager)
+    for route in router.routes:
+        if getattr(route, "path", None) == "/api/auth/setup-status":
+            return route.endpoint
+    raise AssertionError("setup-status route not found")
+
+
 def _signup_endpoint(auth_manager):
     sys.modules.pop("routes.auth_routes", None)
     _real_core_package()
@@ -203,6 +227,62 @@ def test_setup_accepts_exactly_min_length_password(tmp_path):
     result = asyncio.run(endpoint(body=body, request=request))
 
     assert result == {"ok": True, "message": "Admin account created"}
+
+
+def test_setup_status_is_required_only_without_users(tmp_path):
+    mgr = _make_manager(tmp_path)
+    endpoint = _setup_status_endpoint(mgr)
+
+    assert asyncio.run(endpoint()) == {"setup_required": True}
+
+    mgr.create_user("admin", "admin-password", is_admin=True)
+
+    assert asyncio.run(endpoint()) == {"setup_required": False}
+
+
+def test_setup_first_admin_creates_admin_without_secret_response(tmp_path):
+    mgr = _make_manager(tmp_path)
+    endpoint, SetupRequest = _setup_first_admin_endpoint(mgr)
+    request = SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"))
+    body = SetupRequest(username="owner", password="12345678")
+
+    result = asyncio.run(endpoint(body=body, request=request))
+
+    assert result == {"ok": True, "message": "Admin account created"}
+    assert mgr.is_admin("owner") is True
+    rendered = str(result).lower()
+    assert "password" not in rendered
+    assert "hash" not in rendered
+
+
+def test_setup_first_admin_rejects_second_setup(tmp_path):
+    mgr = _make_manager(tmp_path)
+    endpoint, SetupRequest = _setup_first_admin_endpoint(mgr)
+    request = SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"))
+
+    asyncio.run(endpoint(body=SetupRequest(username="owner", password="12345678"), request=request))
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(endpoint(body=SetupRequest(username="other", password="12345678"), request=request))
+
+    assert exc.value.status_code == 403
+    assert set(mgr.users) == {"owner"}
+
+
+def test_setup_first_admin_rejects_cross_site_request(tmp_path):
+    mgr = _make_manager(tmp_path)
+    endpoint, SetupRequest = _setup_first_admin_endpoint(mgr)
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="127.0.0.1"),
+        headers={"sec-fetch-site": "cross-site"},
+    )
+    body = SetupRequest(username="owner", password="12345678")
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(endpoint(body=body, request=request))
+
+    assert exc.value.status_code == 403
+    assert mgr.users == {}
 
 
 def test_setup_rejects_seven_char_password(tmp_path):

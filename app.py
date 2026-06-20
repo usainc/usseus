@@ -202,6 +202,8 @@ if LOCALHOST_BYPASS:
 if AUTH_ENABLED:
     AUTH_EXEMPT_EXACT = {
         "/api/auth/setup",
+        "/api/auth/setup-first-admin",
+        "/api/auth/setup-status",
         "/api/auth/signup",
         "/api/auth/login",
         "/api/auth/logout",
