@@ -1760,7 +1760,207 @@ function initializeEventListeners() {
       return true;
     };
   }
+  initCodingMode();
   try { workspaceModule.initWorkspace(); } catch (_) {}
+
+  function initCodingMode() {
+    const btn = el('coding-mode-btn');
+    if (!btn) return;
+    const codingSession = (crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`).replace(/[^A-Za-z0-9._:-]/g, '');
+    let enabled = false;
+    let lastStatus = null;
+
+    function currentWorkspace() {
+      try { return workspaceModule.getWorkspace() || ''; } catch (_) { return ''; }
+    }
+
+    function setCodingUi(on, statusText) {
+      enabled = !!on;
+      btn.classList.toggle('active', enabled);
+      btn.setAttribute('aria-pressed', String(enabled));
+      btn.title = enabled ? 'Kodlama Modu aktif' : 'Kodlama Modu';
+      btn.setAttribute('aria-label', enabled ? 'Kodlama Modu aktif' : 'Kodlama Modu');
+      const mode = loadToggleState().mode || 'chat';
+      const bashBtn = el('bash-toggle-btn');
+      const bashChk = el('bash-toggle');
+      if (bashBtn && bashChk) {
+        bashChk.checked = enabled;
+        bashBtn.classList.toggle('active', enabled);
+        bashBtn.setAttribute('aria-pressed', String(enabled));
+        if (enabled) approvedShellModes.add(mode);
+        else approvedShellModes.delete(mode);
+      }
+      if (statusText && uiModule?.showToast) uiModule.showToast(statusText, 2200);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ 'Content-Type': 'application/json', 'X-Coding-Mode-Session': codingSession }, opts.headers || {});
+      const res = await fetch(`${API_BASE}${path}`, Object.assign({ credentials: 'same-origin', headers }, opts));
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function refreshStatus() {
+      const qs = new URLSearchParams({ coding_mode_session: codingSession });
+      const ws = currentWorkspace();
+      if (ws) qs.set('workspace', ws);
+      try {
+        lastStatus = await api(`/api/coding-mode/status?${qs.toString()}`, { headers: {} });
+        setCodingUi(!!lastStatus.coding_mode_enabled, null);
+        return lastStatus;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function ensureModal() {
+      let modal = document.getElementById('coding-mode-modal');
+      if (modal) return modal;
+      modal = document.createElement('div');
+      modal.id = 'coding-mode-modal';
+      modal.className = 'modal hidden';
+      modal.innerHTML = `
+        <div class="modal-content coding-mode-modal-content" role="dialog" aria-modal="true" aria-labelledby="coding-mode-title">
+          <div class="modal-header">
+            <h4 id="coding-mode-title">Kodlama Modu</h4>
+            <button type="button" class="close-btn" id="coding-mode-close" aria-label="Kapat">✖</button>
+          </div>
+          <div class="modal-body">
+            <div id="coding-mode-status" class="coding-mode-status">Kodlama Modu pasif.</div>
+            <p class="coding-mode-warning">Bu özellik yerel dosyaları değiştirebilir. Yalnızca güvendiğin model ve promptlarla kullan. Workspace dışındaki dosyalara erişim engellenir; workspace OS sandbox değildir.</p>
+            <div class="coding-mode-workspace">Aktif workspace: <code id="coding-mode-workspace"></code></div>
+            <div class="coding-mode-editor">
+              <label class="settings-label" for="coding-mode-path">Dosya yolu</label>
+              <input id="coding-mode-path" class="settings-input" placeholder="hello.txt">
+              <label class="settings-label" for="coding-mode-content">İçerik</label>
+              <textarea id="coding-mode-content" class="settings-input coding-mode-textarea" placeholder="Dosya içeriğini yaz..."></textarea>
+              <div class="modal-footer coding-mode-actions">
+                <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-preview">Diff Önizle</button>
+                <button type="button" class="confirm-btn confirm-btn-primary" id="coding-mode-save" disabled>Kaydet</button>
+              </div>
+              <pre id="coding-mode-diff" class="coding-mode-diff"></pre>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-disable">Shell iznini kapat</button>
+            <button type="button" class="confirm-btn confirm-btn-primary" id="coding-mode-enable">Shell izni ver</button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#coding-mode-close').addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+      modal.querySelector('#coding-mode-enable').addEventListener('click', enableCodingMode);
+      modal.querySelector('#coding-mode-disable').addEventListener('click', disableCodingMode);
+      modal.querySelector('#coding-mode-preview').addEventListener('click', previewCodingWrite);
+      modal.querySelector('#coding-mode-save').addEventListener('click', confirmCodingWrite);
+      return modal;
+    }
+
+    function updateModal(status) {
+      const modal = ensureModal();
+      const ws = currentWorkspace();
+      modal.querySelector('#coding-mode-workspace').textContent = ws || (status?.workspace_root || 'Workspace seçilmedi');
+      const statusEl = modal.querySelector('#coding-mode-status');
+      const enableBtn = modal.querySelector('#coding-mode-enable');
+      const disableBtn = modal.querySelector('#coding-mode-disable');
+      const editor = modal.querySelector('.coding-mode-editor');
+      if (!status?.server_shell_enabled) {
+        statusEl.textContent = 'Sunucu tarafında Shell kapalı. Kodlama Modu için local env içinde SHELL_ENABLED=true ile başlatılmalı.';
+        enableBtn.disabled = true;
+        disableBtn.disabled = true;
+        editor.style.display = 'none';
+        return;
+      }
+      statusEl.textContent = enabled ? 'Kodlama Modu aktif.' : 'Kodlama Modu pasif.';
+      enableBtn.disabled = enabled;
+      disableBtn.disabled = !enabled;
+      editor.style.display = enabled ? '' : 'none';
+    }
+
+    async function openCodingMode() {
+      const modal = ensureModal();
+      modal.classList.remove('hidden');
+      updateModal(await refreshStatus());
+    }
+
+    async function enableCodingMode() {
+      const confirmed = await uiModule.styledConfirm(
+        'Bu özellik yerel dosyaları değiştirebilir ve Shell gerçek işletim sistemi komutları çalıştırabilir. Komut çalıştırmadan önce kontrol et. Devam etmek istiyor musun?',
+        { confirmText: 'Shell izni ver', cancelText: 'İptal', danger: true }
+      );
+      if (!confirmed) return;
+      try {
+        const data = await api('/api/coding-mode/enable', {
+          method: 'POST',
+          body: JSON.stringify({ confirm: true, coding_mode_session: codingSession, workspace: currentWorkspace() }),
+        });
+        lastStatus = data;
+        setCodingUi(true, 'Kodlama Modu aktif.');
+        updateModal(data);
+      } catch (err) {
+        setCodingUi(false, null);
+        uiModule.showError(err.message || 'Kodlama Modu açılamadı.');
+        updateModal(await refreshStatus());
+      }
+    }
+
+    async function disableCodingMode() {
+      try {
+        await api('/api/coding-mode/disable', {
+          method: 'POST',
+          body: JSON.stringify({ coding_mode_session: codingSession }),
+        });
+      } catch (_) {}
+      setCodingUi(false, 'Kodlama Modu pasif.');
+      updateModal(await refreshStatus());
+    }
+
+    async function previewCodingWrite() {
+      const modal = ensureModal();
+      const path = modal.querySelector('#coding-mode-path').value.trim();
+      const content = modal.querySelector('#coding-mode-content').value;
+      const diffEl = modal.querySelector('#coding-mode-diff');
+      const saveBtn = modal.querySelector('#coding-mode-save');
+      saveBtn.disabled = true;
+      try {
+        const data = await api('/api/coding-mode/preview-write', {
+          method: 'POST',
+          body: JSON.stringify({ path, content, workspace: currentWorkspace(), coding_mode_session: codingSession }),
+        });
+        diffEl.textContent = data.diff || '(değişiklik yok)';
+        saveBtn.disabled = false;
+      } catch (err) {
+        diffEl.textContent = err.message || 'Diff önizleme başarısız.';
+      }
+    }
+
+    async function confirmCodingWrite() {
+      const modal = ensureModal();
+      const path = modal.querySelector('#coding-mode-path').value.trim();
+      const content = modal.querySelector('#coding-mode-content').value;
+      try {
+        const data = await api('/api/coding-mode/confirm-write', {
+          method: 'POST',
+          body: JSON.stringify({ path, content, workspace: currentWorkspace(), coding_mode_session: codingSession }),
+        });
+        modal.querySelector('#coding-mode-save').disabled = true;
+        uiModule.showToast(`Kaydedildi: ${data.path}`, 2200);
+      } catch (err) {
+        uiModule.showError(err.message || 'Kaydedilemedi.');
+      }
+    }
+
+    btn.addEventListener('click', openCodingMode);
+    window.UsSeusCodingMode = {
+      isActive: () => enabled,
+      sessionId: () => codingSession,
+      refreshStatus,
+      disable: disableCodingMode,
+    };
+    refreshStatus();
+  }
 
   // Document editor toggle (special: uses module panel, not a checkbox)
   const overflowDocBtn = el('overflow-doc-btn');

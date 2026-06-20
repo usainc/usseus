@@ -84,6 +84,21 @@ system commands; the workspace is the working directory, not an OS sandbox.
 Before connecting LM Studio, Ollama, or any OpenAI-compatible provider, follow
 the Turkish checklist: [docs/LOCAL_MODEL_CHECKLIST_TR.md](docs/LOCAL_MODEL_CHECKLIST_TR.md).
 
+## Kodlama Modu
+
+Kodlama Modu, UsSeus'un seçili workspace içinde dosya okuma/yazma ve gerektiğinde
+Shell aracı kullanma iznini session bazlı açar. Varsayılan olarak kapalıdır.
+Server tarafında Shell hâlâ ayrıca kapalı başlar; Kodlama Modu için local env'de
+`SHELL_ENABLED=true` ile başlatmak ve UI'da "Shell izni ver" onayını vermek
+gerekir.
+
+İzin sayfa oturumuna bağlıdır; yenileme veya kapatma sonrası tekrar kapalı kabul
+edilir. Workspace dışına path traversal, absolute path escape veya symlink escape
+engellenir. `.env`, API key/token/secret dosyaları, local DB, log, `.git/`,
+`data/`, `logs/`, `node_modules/` ve benzeri hassas yollar okunmaz/yazılmaz.
+Dosya yazma akışı önce diff preview gösterir, ardından kullanıcı "Kaydet" ile
+onaylarsa yazar. Public deploy için önerilmez; local/private kullanım içindir.
+
 ## Features
 
 - **Chat + Agents** — local/API models, tools, MCP, files, shell, skills, and memory.

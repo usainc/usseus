@@ -161,6 +161,62 @@ body .confirm-btn-primary:hover {
   background: linear-gradient(135deg, color-mix(in srgb, var(--red) 84%, #fff), color-mix(in srgb, var(--red) 62%, #fff));
 }
 
+.coding-mode-btn.active {
+  color: #17120a;
+  background: linear-gradient(135deg, var(--red), color-mix(in srgb, var(--red) 72%, #fff));
+  border-color: color-mix(in srgb, var(--red) 58%, #fff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--red) 35%, transparent),
+              0 10px 24px color-mix(in srgb, var(--red) 18%, transparent);
+}
+
+.coding-mode-modal-content {
+  max-width: min(760px, calc(100vw - 28px));
+}
+
+.coding-mode-status {
+  border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.coding-mode-warning,
+.coding-mode-workspace {
+  color: color-mix(in srgb, var(--fg) 72%, transparent);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.coding-mode-editor {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.coding-mode-textarea {
+  min-height: 140px;
+  resize: vertical;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+}
+
+.coding-mode-actions {
+  padding: 4px 0;
+}
+
+.coding-mode-diff {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--red) 25%, transparent);
+  border-radius: 8px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--fg);
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+
 body .settings-select,
 body .admin-model-form input,
 body .admin-model-form select,

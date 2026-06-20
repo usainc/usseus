@@ -481,6 +481,7 @@ def setup_chat_routes(
         # JSON body as fallback so callers who send {"allow_bash": true}
         # actually get bash enabled.
         allow_bash = form_data.get("allow_bash") or (body or {}).get("allow_bash")
+        coding_mode_session = form_data.get("coding_mode_session") or (body or {}).get("coding_mode_session")
         allow_web_search = form_data.get("allow_web_search") or (body or {}).get("allow_web_search")
         use_rag = form_data.get("use_rag")
         search_context = form_data.get("search_context")  # pre-fetched web search results (compare mode)
@@ -773,7 +774,11 @@ def setup_chat_routes(
             disabled_tools.add("bash")
         from src.tool_security import is_shell_enabled
         if not is_shell_enabled():
-            disabled_tools.add("bash")
+            disabled_tools.update({"bash", "python", "read_file", "write_file", "edit_file"})
+        else:
+            from src.coding_mode import is_coding_mode_enabled
+            if not is_coding_mode_enabled(request, coding_mode_session):
+                disabled_tools.update({"bash", "python", "read_file", "write_file", "edit_file"})
         _explicit_web_intent = bool(_tool_intent and _tool_intent.category == "web")
         if (
             allow_web_search is not None

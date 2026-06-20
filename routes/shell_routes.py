@@ -44,6 +44,11 @@ from core.platform_compat import (
     git_bash_path,
 )
 from src.tool_security import is_shell_enabled
+from src.coding_mode import (
+    dangerous_command_reason,
+    require_coding_mode,
+    resolve_workspace_root,
+)
 
 
 def _require_admin(request: Request):
@@ -410,6 +415,8 @@ class ShellExecRequest(BaseModel):
     )
     use_pty: bool = False  # use pseudo-TTY (for progress bars)
     use_tmux: bool = False  # run in tmux session (survives browser disconnect)
+    coding_mode_session: str | None = None
+    workspace: str | None = None
 
 
 async def _create_shell(command: str, **kwargs):
@@ -434,7 +441,11 @@ async def _create_shell(command: str, **kwargs):
     return await asyncio.create_subprocess_shell(command, **kwargs)
 
 
-async def _exec_shell(command: str, timeout: int = EXEC_TIMEOUT) -> Dict[str, Any]:
+async def _exec_shell(
+    command: str,
+    timeout: int = EXEC_TIMEOUT,
+    cwd: str | None = None,
+) -> Dict[str, Any]:
     """Run a shell command and return stdout/stderr/exit_code."""
     proc = None
     try:
@@ -442,7 +453,7 @@ async def _exec_shell(command: str, timeout: int = EXEC_TIMEOUT) -> Dict[str, An
             command,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
-            cwd=str(Path.home()),
+            cwd=cwd or str(Path.home()),
         )
         stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
         stdout = stdout_b.decode(errors="replace")[:MAX_OUTPUT]
@@ -464,7 +475,7 @@ async def _exec_shell(command: str, timeout: int = EXEC_TIMEOUT) -> Dict[str, An
         return {"stdout": "", "stderr": str(e), "exit_code": -1}
 
 
-async def _generate_pty(cmd: str, timeout: int, request: Request):
+async def _generate_pty(cmd: str, timeout: int, request: Request, cwd: str | None = None):
     """Run command in a pseudo-TTY so tqdm/progress bars work natively."""
     if not PTY_SUPPORTED:
         msg = "PTY streaming is not supported on this platform"
@@ -486,7 +497,7 @@ async def _generate_pty(cmd: str, timeout: int, request: Request):
         stdin=slave_fd,
         stdout=slave_fd,
         stderr=slave_fd,
-        cwd=str(Path.home()),
+        cwd=cwd or str(Path.home()),
         preexec_fn=os.setsid,
     )
     os.close(slave_fd)  # parent doesn't need the slave side
@@ -826,13 +837,20 @@ def setup_shell_routes() -> APIRouter:
         _require_admin(request)
         _reject_cross_site(request)
         _require_shell_enabled()
+        require_coding_mode(request, req.coding_mode_session)
         cmd = req.command.strip()
         if not cmd:
             return {"stdout": "", "stderr": "No command provided", "exit_code": 1}
+        blocked = dangerous_command_reason(cmd)
+        if blocked:
+            raise HTTPException(403, blocked)
 
         logger.info("User shell exec requested: length=%d", len(cmd))
+        workspace = resolve_workspace_root(req.workspace or "")
         result = await _exec_shell(
-            cmd, timeout=req.timeout if req.timeout is not None else EXEC_TIMEOUT
+            cmd,
+            timeout=req.timeout if req.timeout is not None else EXEC_TIMEOUT,
+            cwd=workspace,
         )
         return result
 
@@ -842,6 +860,7 @@ def setup_shell_routes() -> APIRouter:
         _require_admin(request)
         _reject_cross_site(request)
         _require_shell_enabled()
+        require_coding_mode(request, req.coding_mode_session)
         cmd = req.command.strip()
         if not cmd:
 
@@ -854,6 +873,10 @@ def setup_shell_routes() -> APIRouter:
         timeout = req.timeout if req.timeout is not None else STREAM_TIMEOUT
         use_pty = req.use_pty
         use_tmux = req.use_tmux
+        blocked = dangerous_command_reason(cmd)
+        if blocked:
+            raise HTTPException(403, blocked)
+        workspace = resolve_workspace_root(req.workspace or "")
         logger.info(
             "User shell stream requested: timeout=%s pty=%s tmux=%s length=%d",
             "none" if timeout == 0 else f"{timeout}s",
@@ -863,18 +886,15 @@ def setup_shell_routes() -> APIRouter:
         )
 
         if use_tmux:
-            # tmux is POSIX-only; Windows uses a detached-process + logfile tail
-            # that preserves the "survives disconnect" behaviour.
-            gen = (
-                _generate_win_detached(cmd, request)
-                if IS_WINDOWS
-                else _generate_tmux(cmd, request)
-            )
-            return StreamingResponse(gen, media_type="text/event-stream")
+            async def tmux_blocked():
+                yield f"data: {json.dumps({'stream': 'stderr', 'data': 'Detached shell sessions are disabled in Coding Mode.'})}\n\n"
+                yield f"data: {json.dumps({'exit_code': 1})}\n\n"
+
+            return StreamingResponse(tmux_blocked(), media_type="text/event-stream")
 
         if use_pty and not IS_WINDOWS:
             return StreamingResponse(
-                _generate_pty(cmd, timeout, request),
+                _generate_pty(cmd, timeout, request, cwd=workspace),
                 media_type="text/event-stream",
             )
         # Windows has no PTY; fall through to pipe streaming below (output still
@@ -888,7 +908,7 @@ def setup_shell_routes() -> APIRouter:
                     cmd,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
-                    cwd=str(Path.home()),
+                    cwd=workspace,
                 )
 
                 q: asyncio.Queue = asyncio.Queue()

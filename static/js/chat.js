@@ -836,6 +836,9 @@ import { wireArrowUpRecall, getLastUserMessageFromChatHistory } from './composer
       if (_ws) {
         fd.append('workspace', _ws);
       }
+      if (window.UsSeusCodingMode?.isActive?.()) {
+        fd.append('coding_mode_session', window.UsSeusCodingMode.sessionId());
+      }
       if (presetsModule.getSelectedPreset()) {
         fd.append('preset_id', presetsModule.getSelectedPreset());
       }
