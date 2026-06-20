@@ -1,38 +1,38 @@
 <p align="center">
-  <img src="docs/odysseus-wordmark.png" alt="Odysseus" width="280">
+  <img src="static/assets/brand/usseus-mark.svg" alt="UsSeus" width="96">
 </p>
 
+<h1 align="center">UsSeus</h1>
+
 <p align="center">
-  A self-hosted AI workspace for chat, agents, research, documents, email, notes, calendar, and local model workflows.
+  A local-first AI workspace for chat, agents, research, documents, notes, tasks, calendar, and local model workflows.
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
   <a href="docs/setup.md">Setup Guide</a> ·
+  <a href="#license-and-attribution">License & Attribution</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-<p align="center">
-  <a href="https://repology.org/project/odysseus-ai/versions"><img src="https://repology.org/badge/vertical-allrepos/odysseus-ai.svg" alt="Packaging status"></a>
-</p>
-
-<p align="center">
-  <img src="docs/odysseus.jpg" alt="Odysseus interface">
-</p>
-
 ---
 
-## UsSeus private/local notu
+## Public repo / local kullanım notu
 
-Bu repo private/local kullanım içindir; UsSeus public hosted/static website
-olarak yayınlanmaz. Uygulama local-first backend'li bir AI workspace'tir ve
-önerilen güvenli başlangıç `127.0.0.1:7000` loopback adresidir.
+Bu repository kaynak görünürlüğü için public olabilir; ancak UsSeus public
+hosted/static website olarak yayınlanan bir ürün değildir. Uygulama local-first,
+backend'li bir AI workspace'tir ve private/self-hosted kullanım için
+tasarlanmıştır. Önerilen güvenli başlangıç `127.0.0.1:7000` loopback adresidir.
 
 Shell backend varsayılan olarak kapalı tutulur: `SHELL_ENABLED=false`. Shell
 gerçek işletim sistemi komutları çalıştırabilir; workspace bir OS sandbox
-değildir. API key, `.env`, `data/` ve `logs/` içerikleri repo'ya konmaz.
-Odysseus fork/upstream attribution korunur.
+değildir. `.env`, API key, token, local DB, log, model dosyaları ve kullanıcı
+verileri commit edilmemelidir.
+
+UsSeus, Odysseus tabanlı değiştirilmiş bir local-first fork'tur. Upstream
+license ve attribution korunur; public GitHub repository, public hosted
+deployment anlamına gelmez.
 
 İlk açılışta `data/auth.json` içinde kullanıcı yoksa login ekranı
 `UsSeus İlk Kurulum` modunu gösterir ve ilk admin hesabı burada oluşturulur.
@@ -42,11 +42,12 @@ planlanmalıdır.
 
 ## Quick Start
 
-> `dev` is the default branch and gets the newest changes first. Use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main) if you want the more curated branch.
+> `dev` is the active UsSeus branch. Upstream Odysseus history and attribution
+> are preserved.
 
 ```bash
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
+git clone https://github.com/usainc/usseus.git
+cd usseus
 cp .env.example .env
 docker compose up -d --build
 ```
@@ -116,6 +117,9 @@ Odysseus is a self-hosted workspace with powerful local tools. Keep auth enabled
  </picture>
 </a>
 
-## License
+## License and Attribution
 
 AGPL-3.0-or-later -- see [LICENSE](LICENSE) and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+
+UsSeus is a modified fork based on Odysseus. The upstream Odysseus license,
+copyright notices, and third-party attribution are preserved.
