@@ -23,6 +23,17 @@
 
 ---
 
+## UsSeus private/local notu
+
+Bu repo private/local kullanım içindir; UsSeus public hosted/static website
+olarak yayınlanmaz. Uygulama local-first backend'li bir AI workspace'tir ve
+önerilen güvenli başlangıç `127.0.0.1:7000` loopback adresidir.
+
+Shell backend varsayılan olarak kapalı tutulur: `SHELL_ENABLED=false`. Shell
+gerçek işletim sistemi komutları çalıştırabilir; workspace bir OS sandbox
+değildir. API key, `.env`, `data/` ve `logs/` içerikleri repo'ya konmaz.
+Odysseus fork/upstream attribution korunur.
+
 ## Quick Start
 
 > `dev` is the default branch and gets the newest changes first. Use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main) if you want the more curated branch.
