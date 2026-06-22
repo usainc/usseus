@@ -5,62 +5,45 @@
 <h1 align="center">UsSeus</h1>
 
 <p align="center">
-  A local-first AI workspace for chat, agents, research, documents, notes, tasks, calendar, and local model workflows.
+  Local-first AI workspace: sohbet, agent, araştırma, doküman, not, görev, takvim, hafıza ve yerel model akışları.
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="docs/setup.md">Setup Guide</a> ·
-  <a href="#license-and-attribution">License & Attribution</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="ROADMAP.md">Roadmap</a>
+  <a href="#hizli-kurulum">Hızlı Kurulum</a> ·
+  <a href="#macos-kurulum">macOS</a> ·
+  <a href="#windows-kurulum">Windows</a> ·
+  <a href="#guvenli-varsayilanlar">Güvenli Varsayılanlar</a> ·
+  <a href="#lisans-ve-attribution">Lisans</a>
 </p>
 
 ---
 
-## Public repo / local kullanım notu
+## Proje Notu
 
-Bu repository kaynak görünürlüğü için public olabilir; ancak UsSeus public
-hosted/static website olarak yayınlanan bir ürün değildir. Uygulama local-first,
-backend'li bir AI workspace'tir ve private/self-hosted kullanım için
-tasarlanmıştır. Önerilen güvenli başlangıç `127.0.0.1:7000` loopback adresidir.
+UsSeus public GitHub repository olarak paylaşılabilir, ancak public hosted/static
+website değildir. Uygulama local-first backend ile çalışan, private/self-hosted
+kullanım için hazırlanmış bir AI workspace'tir.
 
-Shell backend varsayılan olarak kapalı tutulur: `SHELL_ENABLED=false`. Shell
-gerçek işletim sistemi komutları çalıştırabilir; workspace bir OS sandbox
-değildir. `.env`, API key, token, local DB, log, model dosyaları ve kullanıcı
-verileri commit edilmemelidir.
+Varsayılan güvenli çalışma modeli:
 
-UsSeus, Odysseus tabanlı değiştirilmiş bir local-first fork'tur. Upstream
-license ve attribution korunur; public GitHub repository, public hosted
-deployment anlamına gelmez.
+- Uygulama loopback üzerinde çalışır: `127.0.0.1`
+- Auth açık kalır: `AUTH_ENABLED=true`
+- Localhost bypass kapalı kalır: `LOCALHOST_BYPASS=false`
+- Shell backend kapalı başlar: `SHELL_ENABLED=false`
+- API key, token, `.env`, local DB, `data/`, `logs/` ve kullanıcı dosyaları repo'ya konmaz.
 
-İlk açılışta `data/auth.json` içinde kullanıcı yoksa login ekranı
-`UsSeus İlk Kurulum` modunu gösterir ve ilk admin hesabı burada oluşturulur.
-Admin oluşturulduktan sonra ilk kurulum endpoint'i kapanır; public kayıt kapalı
-kalır. Default parola yoktur ve parola kaybedilirse local recovery ayrıca
-planlanmalıdır.
+Shell gerçek işletim sistemi komutları çalıştırabilir. Workspace yalnızca çalışma
+dizini sınırıdır; işletim sistemi seviyesinde sandbox değildir.
 
-## Quick Start
-
-> `dev` is the active UsSeus branch. Upstream Odysseus history and attribution
-> are preserved.
+## Hızlı Kurulum
 
 ```bash
 git clone https://github.com/usainc/usseus.git
 cd usseus
 cp .env.example .env
-docker compose up -d --build
 ```
 
-Open `http://localhost:7000` when the containers are healthy. The first admin password is printed in `docker compose logs odysseus`.
-
-Native installs, GPU notes, Windows/macOS instructions, HTTPS, and configuration live in the [setup guide](docs/setup.md).
-
-## UsSeus Local-Safe Setup
-
-This branch carries the private/local UsSeus branding and Turkish UI layer on top
-of the upstream Odysseus project. For the first local run, keep the app bound to
-loopback, keep auth enabled, and keep host shell execution disabled:
+`.env` içinde güvenli başlangıç değerleri:
 
 ```dotenv
 APP_BIND=127.0.0.1
@@ -71,70 +54,228 @@ SHELL_ENABLED=false
 ODYSSEUS_DISABLE_MCP=1
 ```
 
-On Windows, use a dummy workspace such as:
+İlk açılışta admin hesabı kurulum ekranından oluşturulur. Default parola yoktur.
+Parolanı güvenli sakla; parolayı repo'ya, `.env` içine veya loglara yazma.
+
+## macOS Kurulum
+
+macOS için önerilen yol native çalıştırmadır. Özellikle Apple Silicon
+cihazlarda Docker, Metal GPU'ya doğrudan erişemediği için yerel model tarafında
+native kullanım daha uygundur.
+
+```bash
+git clone https://github.com/usainc/usseus.git
+cd usseus
+cp .env.example .env
+chmod +x start-macos.sh
+./start-macos.sh
+```
+
+Varsayılan adres:
+
+```text
+http://127.0.0.1:7860
+```
+
+Notlar:
+
+- `start-macos.sh` Homebrew bağımlılıklarını kontrol eder, `venv` oluşturur,
+  Python paketlerini kurar ve uygulamayı başlatır.
+- Homebrew yoksa önce kur:
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+- macOS dosya çalıştırmayı engellerse:
+
+```bash
+xattr -dr com.apple.quarantine .
+```
+
+- Port çakışırsa:
+
+```bash
+ODYSSEUS_PORT=7900 ./start-macos.sh
+```
+
+## Windows Kurulum
+
+PowerShell ile:
+
+```powershell
+git clone https://github.com/usainc/usseus.git
+cd usseus
+copy .env.example .env
+py -3.11 -m venv venv
+venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python setup.py
+python -m uvicorn app:app --host 127.0.0.1 --port 7000
+```
+
+Adres:
+
+```text
+http://127.0.0.1:7000
+```
+
+## Docker Kurulum
+
+Docker, hızlı local deneme için kullanılabilir:
+
+```bash
+git clone https://github.com/usainc/usseus.git
+cd usseus
+cp .env.example .env
+docker compose up -d --build
+```
+
+Adres:
+
+```text
+http://127.0.0.1:7000
+```
+
+Docker Compose web UI portunu varsayılan olarak loopback'e bind eder. LAN veya
+public erişim isteniyorsa önce auth, cookie, reverse proxy ve ağ güvenliği ayrıca
+değerlendirilmelidir.
+
+## Güvenli Varsayılanlar
+
+İlk test için önerilen `.env`:
+
+```dotenv
+APP_BIND=127.0.0.1
+APP_PORT=7000
+AUTH_ENABLED=true
+LOCALHOST_BYPASS=false
+SECURE_COOKIES=false
+SHELL_ENABLED=false
+ODYSSEUS_DISABLE_MCP=1
+ODYSSEUS_INPROCESS_POLLERS=0
+ODYSSEUS_INPROCESS_TASKS=0
+```
+
+İlk workspace olarak gerçek proje klasörü, home dizini veya disk kökü kullanma.
+Güvenli test için ayrı dummy klasör kullan:
 
 ```text
 F:\LocalOdysseusTestWorkspace
 ```
 
-Do not use the repo root, a home directory, a real project folder, or any folder
-containing credentials as the first workspace. Shell access runs real operating
-system commands; the workspace is the working directory, not an OS sandbox.
+macOS/Linux için örnek:
 
-Before connecting LM Studio, Ollama, or any OpenAI-compatible provider, follow
-the Turkish checklist: [docs/LOCAL_MODEL_CHECKLIST_TR.md](docs/LOCAL_MODEL_CHECKLIST_TR.md).
+```text
+~/UsSeusTestWorkspace
+```
+
+## Yerel Model Bağlama
+
+LM Studio:
+
+```text
+http://127.0.0.1:1234/v1
+```
+
+Ollama:
+
+```text
+http://127.0.0.1:11434
+```
+
+Önerilen test sırası:
+
+1. UsSeus'u local aç.
+2. Settings içinden endpoint/provider ekle.
+3. Model listesinin geldiğini doğrula.
+4. Basit bir mesaj dene.
+5. Web/RAG araçlarını ihtiyaç olursa sonra aç.
+6. Shell kapalı kalsın.
+
+Yerel model takılması, boş yanıt veya uzun bekleme yaşarsan:
+
+- Daha küçük/kararlı model dene.
+- Context/input token bütçesini düşür.
+- Yanıt timeout değerini artır.
+- Agent modunda gereksiz araçları kapat.
 
 ## Kodlama Modu
 
-Kodlama Modu, UsSeus'un seçili workspace içinde dosya okuma/yazma ve gerektiğinde
-Shell aracı kullanma iznini session bazlı açar. Varsayılan olarak kapalıdır.
-Server tarafında Shell hâlâ ayrıca kapalı başlar; Kodlama Modu için local env'de
-`SHELL_ENABLED=true` ile başlatmak ve UI'da "Shell izni ver" onayını vermek
-gerekir.
+Kodlama Modu, seçili workspace içinde dosya okuma/yazma ve gerektiğinde Shell
+izni vermek için tasarlanmıştır.
 
-İzin sayfa oturumuna bağlıdır; yenileme veya kapatma sonrası tekrar kapalı kabul
-edilir. Workspace dışına path traversal, absolute path escape veya symlink escape
-engellenir. `.env`, API key/token/secret dosyaları, local DB, log, `.git/`,
-`data/`, `logs/`, `node_modules/` ve benzeri hassas yollar okunmaz/yazılmaz.
-Dosya yazma akışı önce diff preview gösterir, ardından kullanıcı "Kaydet" ile
-onaylarsa yazar. Public deploy için önerilmez; local/private kullanım içindir.
+Varsayılan durum:
 
-## Features
+- Server tarafında Shell kapalıdır: `SHELL_ENABLED=false`
+- UI'da "Shell izni ver" onayı olmadan Shell kullanılmaz.
+- İzin session bazlıdır; sayfa yenilenince tekrar kapalı başlar.
+- Dosya yazma akışı diff/preview gösterir.
+- Workspace dışı path traversal, absolute path escape ve hassas dosyalar engellenir.
 
-- **Chat + Agents** — local/API models, tools, MCP, files, shell, skills, and memory.
-- **Cookbook** — hardware-aware model recommendations, downloads, and serving.
-- **Deep Research** — multi-step web research with source reading and report generation.
-- **Compare** — blind side-by-side model testing and synthesis.
-- **Documents** — writing-first editor with AI edits, suggestions, Markdown, HTML, CSV, and syntax highlighting.
-- **Email** — IMAP/SMTP inbox with triage, tags, summaries, reminders, and reply drafts.
-- **Notes, Tasks + Calendar** — reminders, todos, scheduled agent tasks, and CalDAV sync.
-- **Extras** — gallery/image editor, themes, uploads, web search, presets, sessions, and 2FA.
+Kodlama Modu test edilirken yalnızca dummy workspace kullan:
 
-## Demo
+```text
+F:\LocalOdysseusTestWorkspace
+```
 
-A full hover-to-play tour lives on the landing page: [`docs/index.html`](docs/index.html).
+Shell'i sadece bilinçli local test için aç:
 
-## Contributing
+```bash
+SHELL_ENABLED=true ./start-macos.sh
+```
 
-Help is welcome. The best entry points are fresh-install testing, provider setup bugs, mobile/editor polish, docs, and small focused refactors. See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
+Windows native örnek:
 
-## Security
+```powershell
+$env:SHELL_ENABLED="true"
+python -m uvicorn app:app --host 127.0.0.1 --port 7000
+```
 
-Odysseus is a self-hosted workspace with powerful local tools. Keep auth enabled, keep private data out of Git, and do not expose raw model/service ports publicly. Deployment details are in the [setup guide](docs/setup.md#security-notes).
+## Özellikler
 
-## Star History
+- Sohbet ve agent akışları
+- Yerel/API model endpointleri
+- Türkçe UI ve UsSeus branding
+- Model picker ve provider ayarları
+- Web/RAG toggles
+- Doküman, not, görev, takvim ve hafıza panelleri
+- Kodlama Modu ve güvenli dosya yazma akışı
+- Favicon/PWA ikonları ve UsSeus marka görselleri
 
-<a href="https://www.star-history.com/?repos=pewdiepie-archdaemon%2Fodysseus&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=pewdiepie-archdaemon/odysseus&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=pewdiepie-archdaemon/odysseus&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=pewdiepie-archdaemon/odysseus&type=date&legend=top-left" />
- </picture>
-</a>
+## Sorun Giderme
 
-## License and Attribution
+Port doluysa:
 
-AGPL-3.0-or-later -- see [LICENSE](LICENSE) and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+```bash
+APP_PORT=7001 ./start-macos.sh
+```
 
-UsSeus is a modified fork based on Odysseus. The upstream Odysseus license,
-copyright notices, and third-party attribution are preserved.
+Python sürümü eskiyse Python 3.11+ kullan.
+
+macOS Apple Silicon için Homebrew Python tercih edilir:
+
+```bash
+brew install python@3.11
+```
+
+Login ekranında "Invalid credentials" görürsen doğru kullanıcıyı ve ilk kurulumda
+oluşturduğun admin parolasını kullan. Default admin parolası yoktur.
+
+## Güvenlik
+
+- Public internete doğrudan açma.
+- `APP_BIND=0.0.0.0` kullanmadan önce reverse proxy, HTTPS ve auth politikasını
+  ayrıca planla.
+- `LOCALHOST_BYPASS=false` bırak.
+- `SHELL_ENABLED=false` varsayılanını koru.
+- Gerçek API key/token/secret değerlerini commit etme.
+- `.env`, `data/`, `logs/`, `branding-source/` repo'ya girmemeli.
+
+## Lisans ve Attribution
+
+AGPL-3.0-or-later lisansı korunur. Ayrıntılar için [LICENSE](LICENSE) ve
+[ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) dosyalarına bak.
+
+UsSeus, Odysseus tabanlı değiştirilmiş bir fork'tur. Upstream lisans,
+copyright ve üçüncü taraf attribution notları korunur.

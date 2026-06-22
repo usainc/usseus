@@ -1834,6 +1834,17 @@ function initializeEventListeners() {
             <div class="coding-mode-editor">
               <label class="settings-label" for="coding-mode-path">Dosya yolu</label>
               <input id="coding-mode-path" class="settings-input" placeholder="hello.txt">
+              <div class="coding-mode-file-actions">
+                <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-pick-file">Dosya seç</button>
+                <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-refresh-files">Listeyi yenile</button>
+              </div>
+              <div id="coding-mode-file-picker" class="coding-mode-file-picker hidden" aria-live="polite">
+                <div class="coding-mode-file-picker-head">
+                  <span>Workspace dosyaları</span>
+                  <code id="coding-mode-file-picker-path">.</code>
+                </div>
+                <div id="coding-mode-file-list" class="coding-mode-file-list"></div>
+              </div>
               <label class="settings-label" for="coding-mode-content">İçerik</label>
               <textarea id="coding-mode-content" class="settings-input coding-mode-textarea" placeholder="Dosya içeriğini yaz..."></textarea>
               <div class="modal-footer coding-mode-actions">
@@ -1855,6 +1866,8 @@ function initializeEventListeners() {
       modal.querySelector('#coding-mode-disable').addEventListener('click', disableCodingMode);
       modal.querySelector('#coding-mode-preview').addEventListener('click', previewCodingWrite);
       modal.querySelector('#coding-mode-save').addEventListener('click', confirmCodingWrite);
+      modal.querySelector('#coding-mode-pick-file').addEventListener('click', () => loadCodingFiles(''));
+      modal.querySelector('#coding-mode-refresh-files').addEventListener('click', () => loadCodingFiles(modal.dataset.codingModeDir || ''));
       return modal;
     }
 
@@ -1877,6 +1890,84 @@ function initializeEventListeners() {
       enableBtn.disabled = enabled;
       disableBtn.disabled = !enabled;
       editor.style.display = enabled ? '' : 'none';
+      if (enabled) loadCodingFiles(modal.dataset.codingModeDir || '', { silent: true });
+    }
+
+    function renderCodingFiles(entries, dir) {
+      const modal = ensureModal();
+      const picker = modal.querySelector('#coding-mode-file-picker');
+      const list = modal.querySelector('#coding-mode-file-list');
+      const pathLabel = modal.querySelector('#coding-mode-file-picker-path');
+      modal.dataset.codingModeDir = dir || '';
+      picker.classList.remove('hidden');
+      pathLabel.textContent = dir || '.';
+      list.innerHTML = '';
+      if (dir) {
+        const parent = dir.split(/[\\/]/).filter(Boolean).slice(0, -1).join('/');
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'coding-mode-file-row';
+        up.textContent = 'Üst klasör';
+        up.addEventListener('click', () => loadCodingFiles(parent));
+        list.appendChild(up);
+      }
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'coding-mode-file-empty';
+        empty.textContent = 'Bu klasörde seçilebilir dosya yok.';
+        list.appendChild(empty);
+        return;
+      }
+      entries.forEach((entry) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'coding-mode-file-row';
+        row.textContent = `${entry.is_dir ? 'Klasör' : 'Dosya'}: ${entry.name}`;
+        row.title = entry.path;
+        row.addEventListener('click', () => {
+          if (entry.is_dir) {
+            loadCodingFiles(entry.path);
+          } else {
+            loadCodingFile(entry.path);
+          }
+        });
+        list.appendChild(row);
+      });
+    }
+
+    async function loadCodingFiles(dir = '', opts = {}) {
+      if (!enabled) return;
+      const modal = ensureModal();
+      const picker = modal.querySelector('#coding-mode-file-picker');
+      const list = modal.querySelector('#coding-mode-file-list');
+      if (!opts.silent) {
+        picker.classList.remove('hidden');
+        list.textContent = 'Dosyalar yükleniyor...';
+      }
+      try {
+        const qs = new URLSearchParams({ coding_mode_session: codingSession, workspace: currentWorkspace(), path: dir || '' });
+        const data = await api(`/api/coding-mode/files?${qs.toString()}`, { headers: {} });
+        renderCodingFiles(data.entries || [], dir || '');
+      } catch (err) {
+        if (!opts.silent) list.textContent = err.message || 'Dosya listesi alınamadı.';
+      }
+    }
+
+    async function loadCodingFile(path) {
+      const modal = ensureModal();
+      const diffEl = modal.querySelector('#coding-mode-diff');
+      const saveBtn = modal.querySelector('#coding-mode-save');
+      saveBtn.disabled = true;
+      try {
+        const qs = new URLSearchParams({ coding_mode_session: codingSession, workspace: currentWorkspace(), path });
+        const data = await api(`/api/coding-mode/file?${qs.toString()}`, { headers: {} });
+        modal.querySelector('#coding-mode-path').value = data.path || path;
+        modal.querySelector('#coding-mode-content').value = data.content || '';
+        diffEl.textContent = data.truncated ? 'Dosya yüklendi; içerik boyut nedeniyle kırpıldı.' : 'Dosya yüklendi. Değişiklik için Diff Önizle kullan.';
+        uiModule.showToast(`Dosya yüklendi: ${data.path || path}`, 1800);
+      } catch (err) {
+        diffEl.textContent = err.message || 'Dosya okunamadı.';
+      }
     }
 
     async function openCodingMode() {

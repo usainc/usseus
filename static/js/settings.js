@@ -1672,6 +1672,9 @@ async function initResearchSearchSettings() {
 async function initAgentSettings() {
   var toolsInput = el('set-agentMaxTools');
   var roundsInput = el('set-agentMaxRounds');
+  var streamTimeoutInput = el('set-agentStreamTimeout');
+  var inputBudgetInput = el('set-agentInputBudget');
+  var inputHardMaxInput = el('set-agentInputHardMax');
   var supInput = el('set-agentSupervisorLadder');
   var msg = el('set-agentMsg');
   if (!toolsInput) return;
@@ -1679,8 +1682,11 @@ async function initAgentSettings() {
   try {
     var res = await fetch('/api/auth/settings', { credentials: 'same-origin' });
     var settings = await res.json();
-    if (settings.agent_max_tool_calls) toolsInput.value = settings.agent_max_tool_calls;
-    if (roundsInput && settings.agent_max_rounds) roundsInput.value = settings.agent_max_rounds;
+    if (settings.agent_max_tool_calls !== undefined) toolsInput.value = settings.agent_max_tool_calls;
+    if (roundsInput && settings.agent_max_rounds !== undefined) roundsInput.value = settings.agent_max_rounds;
+    if (streamTimeoutInput && settings.agent_stream_timeout_seconds !== undefined) streamTimeoutInput.value = settings.agent_stream_timeout_seconds;
+    if (inputBudgetInput && settings.agent_input_token_budget !== undefined) inputBudgetInput.value = settings.agent_input_token_budget;
+    if (inputHardMaxInput && settings.agent_input_token_hard_max !== undefined) inputHardMaxInput.value = settings.agent_input_token_hard_max;
     if (supInput) supInput.checked = !!settings.agent_supervisor_ladder;
   } catch (e) {}
 
@@ -1692,34 +1698,56 @@ async function initAgentSettings() {
     return Math.max(lo, Math.min(n, hi));
   }
 
+  function formatAgentStatus(tools, rounds, streamTimeout, inputBudget, supervisorOn) {
+    var parts = [
+      tools > 0 ? 'Araç sınırı: ' + tools : 'Araç sınırı yok'
+    ];
+    if (rounds != null) parts.push(rounds + ' adım/mesaj');
+    if (streamTimeout != null) parts.push('timeout: ' + streamTimeout + ' sn');
+    if (inputBudget != null) parts.push('bütçe: ' + (inputBudget === 6000 ? 'otomatik' : inputBudget));
+    if (supervisorOn) parts.push('supervisor açık');
+    return parts.join(' · ');
+  }
+
   async function save() {
     var tools = clampInt(toolsInput.value, 0, 1000, 0);
     var rounds = roundsInput ? clampInt(roundsInput.value, 1, 200, 20) : null;
+    var streamTimeout = streamTimeoutInput ? clampInt(streamTimeoutInput.value, 30, 3600, 300) : null;
+    var inputBudget = inputBudgetInput ? clampInt(inputBudgetInput.value, 0, 1000000, 6000) : null;
+    var inputHardMax = inputHardMaxInput ? clampInt(inputHardMaxInput.value, 4096, 1000000, 200000) : null;
     toolsInput.value = tools;                       // reflect the clamped value
     if (roundsInput) roundsInput.value = rounds;
+    if (streamTimeoutInput) streamTimeoutInput.value = streamTimeout;
+    if (inputBudgetInput) inputBudgetInput.value = inputBudget;
+    if (inputHardMaxInput) inputHardMaxInput.value = inputHardMax;
     var payload = { agent_max_tool_calls: tools };
     if (rounds != null) payload.agent_max_rounds = rounds;
+    if (streamTimeout != null) payload.agent_stream_timeout_seconds = streamTimeout;
+    if (inputBudget != null) payload.agent_input_token_budget = inputBudget;
+    if (inputHardMax != null) payload.agent_input_token_hard_max = inputHardMax;
     if (supInput) payload.agent_supervisor_ladder = !!supInput.checked;
     try {
       await fetch('/api/auth/settings', { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      msg.textContent = (tools > 0 ? 'Limit: ' + tools + ' tool calls' : 'Unlimited tool calls') +
-        (rounds != null ? ' · ' + rounds + ' steps/message' : '') +
-        (supInput && supInput.checked ? ' · supervisor on' : '');
+      msg.textContent = formatAgentStatus(tools, rounds, streamTimeout, inputBudget, supInput && supInput.checked);
       msg.style.color = 'var(--fg)';
     } catch (e) { msg.textContent = 'Kaydedilemedi'; msg.style.color = 'var(--red)'; }
   }
 
   toolsInput.addEventListener('change', save);
   if (roundsInput) roundsInput.addEventListener('change', save);
+  if (streamTimeoutInput) streamTimeoutInput.addEventListener('change', save);
+  if (inputBudgetInput) inputBudgetInput.addEventListener('change', save);
+  if (inputHardMaxInput) inputHardMaxInput.addEventListener('change', save);
   if (supInput) supInput.addEventListener('change', save);
   var cur = parseInt(toolsInput.value, 10) || 0;
   var curR = roundsInput ? (parseInt(roundsInput.value, 10) || 20) : null;
-  msg.textContent = (cur > 0 ? 'Limit: ' + cur + ' tool calls' : 'Unlimited tool calls') +
-    (curR != null ? ' · ' + curR + ' steps/message' : '') +
-    (supInput && supInput.checked ? ' · supervisor on' : '');
+  var curTimeout = streamTimeoutInput ? (parseInt(streamTimeoutInput.value, 10) || 300) : null;
+  var curBudgetRaw = inputBudgetInput ? parseInt(inputBudgetInput.value, 10) : null;
+  var curBudget = inputBudgetInput ? (isNaN(curBudgetRaw) ? 6000 : curBudgetRaw) : null;
+  msg.textContent = formatAgentStatus(cur, curR, curTimeout, curBudget, supInput && supInput.checked);
 
   // Standalone Email Safety toggle (separate card on the AI Defaults tab).
   // Default to ON if the setting isn't present so a fresh install is safe.

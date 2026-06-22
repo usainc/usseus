@@ -683,6 +683,9 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         _INT_RANGES = {
             "agent_max_rounds": (1, 200),
             "agent_max_tool_calls": (0, 1000),  # 0 = unlimited
+            "agent_stream_timeout_seconds": (30, 3600),
+            "agent_input_token_budget": (0, 1_000_000),  # 0 = disable soft trimming
+            "agent_input_token_hard_max": (4096, 1_000_000),
         }
         for key in DEFAULT_SETTINGS:
             if key not in body:
