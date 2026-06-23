@@ -9,8 +9,8 @@ if [ ! -f "$SERVICE_FILE" ]; then
   exit 1
 fi
 
-echo "Installing Odysseus UI service..."
-echo "Make sure you've edited odysseus-ui.service with your username and paths first!"
+echo "Installing UsSeus App service..."
+echo "Make sure you've edited odysseus-ui.service with your username and UsSeus install path first!"
 echo ""
 
 sudo cp "$SERVICE_FILE" /etc/systemd/system/
