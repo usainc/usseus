@@ -5,7 +5,7 @@
 <h1 align="center">UsSeus</h1>
 
 <p align="center">
-  Local-first AI workspace: sohbet, agent, araştırma, doküman, not, görev, takvim, hafıza ve yerel model akışları.
+  Local-first AI coding workspace, powered by local or API models, with guarded file editing and optional Shell permission.
 </p>
 
 <p align="center">
@@ -20,9 +20,14 @@
 
 ## Proje Notu
 
-UsSeus public GitHub repository olarak paylaşılabilir, ancak public hosted/static
-website değildir. Uygulama local-first backend ile çalışan, private/self-hosted
-kullanım için hazırlanmış bir AI workspace'tir.
+UsSeus, Odysseus tabanlı geliştirilmiş local-first bir AI coding workspace'tir.
+Yerel veya API modelleriyle çalışır, seçili workspace dosyalarını diff/preview
+onayıyla düzenler ve Kodlama Modu üzerinden güvenli agentic geliştirme akışları
+sunar.
+
+UsSeus App public GitHub repository olarak paylaşılabilir, ancak public
+hosted/static website değildir. Uygulama local-first backend ile çalışan,
+private/self-hosted kullanım için hazırlanmıştır.
 
 Varsayılan güvenli çalışma modeli:
 
@@ -33,7 +38,8 @@ Varsayılan güvenli çalışma modeli:
 - API key, token, `.env`, local DB, `data/`, `logs/` ve kullanıcı dosyaları repo'ya konmaz.
 
 Shell gerçek işletim sistemi komutları çalıştırabilir. Workspace yalnızca çalışma
-dizini sınırıdır; işletim sistemi seviyesinde sandbox değildir.
+dizini sınırıdır; işletim sistemi seviyesinde sandbox değildir. Bu yüzden Shell
+kapalı başlar ve yalnızca açık kullanıcı/session izniyle kullanılmalıdır.
 
 ## Hızlı Kurulum
 
@@ -200,17 +206,19 @@ Yerel model takılması, boş yanıt veya uzun bekleme yaşarsan:
 - Yanıt timeout değerini artır.
 - Agent modunda gereksiz araçları kapat.
 
-## Kodlama Modu
+## UsSeus Coding Mode
 
-Kodlama Modu, seçili workspace içinde dosya okuma/yazma ve gerektiğinde Shell
-izni vermek için tasarlanmıştır.
+UsSeus Coding Mode, seçili workspace içinde dosya okuma/yazma, değişiklikleri
+diff/preview ile inceleme ve gerektiğinde açık Shell izni verme için
+tasarlanmıştır. Amaç, local makinede agentic coding workflow çalıştırırken
+kullanıcının dosya değişikliklerini görüp onaylayabilmesidir.
 
 Varsayılan durum:
 
 - Server tarafında Shell kapalıdır: `SHELL_ENABLED=false`
 - UI'da "Shell izni ver" onayı olmadan Shell kullanılmaz.
 - İzin session bazlıdır; sayfa yenilenince tekrar kapalı başlar.
-- Dosya yazma akışı diff/preview gösterir.
+- Dosya yazma akışı diff/preview gösterir; değişiklikler review edilmelidir.
 - Workspace dışı path traversal, absolute path escape ve hassas dosyalar engellenir.
 
 Kodlama Modu test edilirken yalnızca dummy workspace kullan:
@@ -235,12 +243,14 @@ python -m uvicorn app:app --host 127.0.0.1 --port 7000
 ## Özellikler
 
 - Sohbet ve agent akışları
-- Yerel/API model endpointleri
+- UsSeus App ve local-first workflow
+- UsSeus Local Model Workspace ile yerel/API model endpointleri
 - Türkçe UI ve UsSeus branding
 - Model picker ve provider ayarları
 - Web/RAG toggles
 - Doküman, not, görev, takvim ve hafıza panelleri
-- Kodlama Modu ve güvenli dosya yazma akışı
+- UsSeus Coding Mode, diff/preview onaylı dosya düzenleme ve opsiyonel Shell izni
+- macOS/Windows native launcher ve portable packaging yönü
 - Favicon/PWA ikonları ve UsSeus marka görselleri
 
 ## Sorun Giderme
