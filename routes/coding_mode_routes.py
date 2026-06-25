@@ -14,8 +14,11 @@ from routes.shell_routes import _reject_cross_site
 from src.coding_mode import (
     coding_session_id,
     disable_coding_mode,
+    disable_shell_permission,
     enable_coding_mode,
+    enable_shell_permission,
     is_coding_mode_enabled,
+    is_shell_permission_enabled,
     require_coding_mode,
     resolve_workspace_path,
     resolve_workspace_root,
@@ -81,12 +84,15 @@ def setup_coding_mode_routes() -> APIRouter:
         except HTTPException:
             workspace_root = ""
         enabled = is_coding_mode_enabled(request, session_id)
+        shell_permission = is_shell_permission_enabled(request, session_id)
         server_enabled = is_shell_enabled()
         return {
             "server_shell_enabled": server_enabled,
             "coding_mode_enabled": enabled,
+            "shell_permission_enabled": shell_permission,
             "workspace_root": safe_display_path(workspace_root) if workspace_root else "",
-            "allowed": bool(server_enabled and enabled and workspace_root),
+            "allowed": bool(enabled and workspace_root),
+            "shell_allowed": bool(server_enabled and enabled and shell_permission and workspace_root),
         }
 
     @router.post("/enable")
@@ -97,10 +103,12 @@ def setup_coding_mode_routes() -> APIRouter:
             raise HTTPException(400, "Confirmation is required")
         workspace_root = _workspace_from_request(body.workspace)
         enable_coding_mode(request, body.coding_mode_session)
+        shell_permission = is_shell_permission_enabled(request, body.coding_mode_session)
         return {
             "ok": True,
-            "server_shell_enabled": True,
+            "server_shell_enabled": is_shell_enabled(),
             "coding_mode_enabled": True,
+            "shell_permission_enabled": shell_permission,
             "workspace_root": safe_display_path(workspace_root),
         }
 
@@ -113,6 +121,35 @@ def setup_coding_mode_routes() -> APIRouter:
             "ok": True,
             "server_shell_enabled": is_shell_enabled(),
             "coding_mode_enabled": False,
+            "shell_permission_enabled": False,
+        }
+
+    @router.post("/enable-shell")
+    async def enable_shell(request: Request, body: CodingModeRequest) -> Dict[str, Any]:
+        require_admin(request)
+        _reject_cross_site(request)
+        if not body.confirm:
+            raise HTTPException(400, "Confirmation is required")
+        workspace_root = _workspace_from_request(body.workspace)
+        enable_shell_permission(request, body.coding_mode_session)
+        return {
+            "ok": True,
+            "server_shell_enabled": is_shell_enabled(),
+            "coding_mode_enabled": is_coding_mode_enabled(request, body.coding_mode_session),
+            "shell_permission_enabled": True,
+            "workspace_root": safe_display_path(workspace_root),
+        }
+
+    @router.post("/disable-shell")
+    async def disable_shell(request: Request, body: CodingModeRequest) -> Dict[str, Any]:
+        require_admin(request)
+        _reject_cross_site(request)
+        disable_shell_permission(request, body.coding_mode_session)
+        return {
+            "ok": True,
+            "server_shell_enabled": is_shell_enabled(),
+            "coding_mode_enabled": is_coding_mode_enabled(request, body.coding_mode_session),
+            "shell_permission_enabled": False,
         }
 
     @router.get("/files")

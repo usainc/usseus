@@ -47,6 +47,7 @@ from src.tool_security import is_shell_enabled
 from src.coding_mode import (
     dangerous_command_reason,
     require_coding_mode,
+    require_shell_permission,
     resolve_workspace_root,
 )
 
@@ -838,6 +839,7 @@ def setup_shell_routes() -> APIRouter:
         _reject_cross_site(request)
         _require_shell_enabled()
         require_coding_mode(request, req.coding_mode_session)
+        require_shell_permission(request, req.coding_mode_session)
         cmd = req.command.strip()
         if not cmd:
             return {"stdout": "", "stderr": "No command provided", "exit_code": 1}
@@ -861,6 +863,7 @@ def setup_shell_routes() -> APIRouter:
         _reject_cross_site(request)
         _require_shell_enabled()
         require_coding_mode(request, req.coding_mode_session)
+        require_shell_permission(request, req.coding_mode_session)
         cmd = req.command.strip()
         if not cmd:
 

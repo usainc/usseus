@@ -62,6 +62,22 @@ def _stream_set(session_id: str, **fields) -> None:
     rec.update(fields)
 
 
+def _apply_coding_mode_tool_gates(disabled_tools: set, request: Request, coding_mode_session: str | None) -> None:
+    """Apply Coding Mode and Shell session gates to agent file/shell tools."""
+    from src.tool_security import is_shell_enabled
+
+    if not is_shell_enabled():
+        disabled_tools.update({"bash", "python", "read_file", "write_file", "edit_file"})
+        return
+
+    from src.coding_mode import is_coding_mode_enabled, is_shell_permission_enabled
+
+    if not is_coding_mode_enabled(request, coding_mode_session):
+        disabled_tools.update({"bash", "python", "read_file", "write_file", "edit_file"})
+    elif not is_shell_permission_enabled(request, coding_mode_session):
+        disabled_tools.update({"bash", "python", "write_file", "edit_file"})
+
+
 def _resolve_request_workspace(request, raw_value) -> tuple:
     """Resolve the posted workspace for this request: (workspace, rejected).
 
@@ -772,13 +788,7 @@ def setup_chat_routes(
         # by default without having to send allow_bash in every request.
         if allow_bash is not None and str(allow_bash).lower() != "true":
             disabled_tools.add("bash")
-        from src.tool_security import is_shell_enabled
-        if not is_shell_enabled():
-            disabled_tools.update({"bash", "python", "read_file", "write_file", "edit_file"})
-        else:
-            from src.coding_mode import is_coding_mode_enabled
-            if not is_coding_mode_enabled(request, coding_mode_session):
-                disabled_tools.update({"bash", "python", "read_file", "write_file", "edit_file"})
+        _apply_coding_mode_tool_gates(disabled_tools, request, coding_mode_session)
         _explicit_web_intent = bool(_tool_intent and _tool_intent.category == "web")
         if (
             allow_web_search is not None

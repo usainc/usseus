@@ -1768,6 +1768,7 @@ function initializeEventListeners() {
     if (!btn) return;
     const codingSession = (crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`).replace(/[^A-Za-z0-9._:-]/g, '');
     let enabled = false;
+    let shellGranted = false;
     let lastStatus = null;
 
     function currentWorkspace() {
@@ -1780,15 +1781,21 @@ function initializeEventListeners() {
       btn.setAttribute('aria-pressed', String(enabled));
       btn.title = enabled ? 'Kodlama Modu aktif' : 'Kodlama Modu';
       btn.setAttribute('aria-label', enabled ? 'Kodlama Modu aktif' : 'Kodlama Modu');
+      if (statusText && uiModule?.showToast) uiModule.showToast(statusText, 2200);
+    }
+
+    function setShellUi(on, statusText) {
+      shellGranted = !!on;
       const mode = loadToggleState().mode || 'chat';
       const bashBtn = el('bash-toggle-btn');
       const bashChk = el('bash-toggle');
       if (bashBtn && bashChk) {
-        bashChk.checked = enabled;
-        bashBtn.classList.toggle('active', enabled);
-        bashBtn.setAttribute('aria-pressed', String(enabled));
-        if (enabled) approvedShellModes.add(mode);
+        bashChk.checked = shellGranted;
+        bashBtn.classList.toggle('active', shellGranted);
+        bashBtn.setAttribute('aria-pressed', String(shellGranted));
+        if (shellGranted) approvedShellModes.add(mode);
         else approvedShellModes.delete(mode);
+        saveToolPref('bash', mode, shellGranted);
       }
       if (statusText && uiModule?.showToast) uiModule.showToast(statusText, 2200);
     }
@@ -1809,6 +1816,7 @@ function initializeEventListeners() {
       try {
         lastStatus = await api(`/api/coding-mode/status?${qs.toString()}`, { headers: {} });
         setCodingUi(!!lastStatus.coding_mode_enabled, null);
+        setShellUi(!!lastStatus.shell_permission_enabled, null);
         return lastStatus;
       } catch (_) {
         return null;
@@ -1829,6 +1837,7 @@ function initializeEventListeners() {
           </div>
           <div class="modal-body">
             <div id="coding-mode-status" class="coding-mode-status">Kodlama Modu pasif.</div>
+            <div id="coding-mode-shell-status" class="coding-mode-status">Shell izni pasif.</div>
             <p class="coding-mode-warning">Bu özellik yerel dosyaları değiştirebilir. Yalnızca güvendiğin model ve promptlarla kullan. Workspace dışındaki dosyalara erişim engellenir; workspace OS sandbox değildir.</p>
             <div class="coding-mode-workspace">Aktif workspace: <code id="coding-mode-workspace"></code></div>
             <div class="coding-mode-editor">
@@ -1855,8 +1864,10 @@ function initializeEventListeners() {
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-disable">Shell iznini kapat</button>
-            <button type="button" class="confirm-btn confirm-btn-primary" id="coding-mode-enable">Shell izni ver</button>
+            <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-disable">Kodlama Modu'nu kapat</button>
+            <button type="button" class="confirm-btn confirm-btn-primary" id="coding-mode-enable">Kodlama Modu'nu aç</button>
+            <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-mode-disable-shell">Shell iznini kapat</button>
+            <button type="button" class="confirm-btn confirm-btn-primary" id="coding-mode-enable-shell">Shell izni ver</button>
           </div>
         </div>`;
       document.body.appendChild(modal);
@@ -1864,6 +1875,8 @@ function initializeEventListeners() {
       modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
       modal.querySelector('#coding-mode-enable').addEventListener('click', enableCodingMode);
       modal.querySelector('#coding-mode-disable').addEventListener('click', disableCodingMode);
+      modal.querySelector('#coding-mode-enable-shell').addEventListener('click', enableShellPermission);
+      modal.querySelector('#coding-mode-disable-shell').addEventListener('click', disableShellPermission);
       modal.querySelector('#coding-mode-preview').addEventListener('click', previewCodingWrite);
       modal.querySelector('#coding-mode-save').addEventListener('click', confirmCodingWrite);
       modal.querySelector('#coding-mode-pick-file').addEventListener('click', () => loadCodingFiles(''));
@@ -1876,20 +1889,31 @@ function initializeEventListeners() {
       const ws = currentWorkspace();
       modal.querySelector('#coding-mode-workspace').textContent = ws || (status?.workspace_root || 'Workspace seçilmedi');
       const statusEl = modal.querySelector('#coding-mode-status');
+      const shellStatusEl = modal.querySelector('#coding-mode-shell-status');
       const enableBtn = modal.querySelector('#coding-mode-enable');
       const disableBtn = modal.querySelector('#coding-mode-disable');
+      const enableShellBtn = modal.querySelector('#coding-mode-enable-shell');
+      const disableShellBtn = modal.querySelector('#coding-mode-disable-shell');
       const editor = modal.querySelector('.coding-mode-editor');
-      if (!status?.server_shell_enabled) {
-        statusEl.textContent = 'Sunucu tarafında Shell kapalı. Kodlama Modu için local env içinde SHELL_ENABLED=true ile başlatılmalı.';
-        enableBtn.disabled = true;
-        disableBtn.disabled = true;
-        editor.style.display = 'none';
-        return;
-      }
       statusEl.textContent = enabled ? 'Kodlama Modu aktif.' : 'Kodlama Modu pasif.';
       enableBtn.disabled = enabled;
       disableBtn.disabled = !enabled;
       editor.style.display = enabled ? '' : 'none';
+      if (!status?.server_shell_enabled) {
+        shellStatusEl.textContent = 'Sunucu tarafında Shell kapalı. Shell izni için local env içinde SHELL_ENABLED=true ile başlatılmalı.';
+        enableShellBtn.disabled = true;
+        disableShellBtn.disabled = true;
+        setShellUi(false, null);
+      } else if (!enabled) {
+        shellStatusEl.textContent = 'Shell izni için önce Kodlama Modu açılmalı.';
+        enableShellBtn.disabled = true;
+        disableShellBtn.disabled = true;
+        setShellUi(false, null);
+      } else {
+        shellStatusEl.textContent = shellGranted ? 'Shell izni aktif.' : 'Shell izni pasif.';
+        enableShellBtn.disabled = shellGranted;
+        disableShellBtn.disabled = !shellGranted;
+      }
       if (enabled) loadCodingFiles(modal.dataset.codingModeDir || '', { silent: true });
     }
 
@@ -1978,8 +2002,8 @@ function initializeEventListeners() {
 
     async function enableCodingMode() {
       const confirmed = await uiModule.styledConfirm(
-        'Bu özellik yerel dosyaları değiştirebilir ve Shell gerçek işletim sistemi komutları çalıştırabilir. Komut çalıştırmadan önce kontrol et. Devam etmek istiyor musun?',
-        { confirmText: 'Shell izni ver', cancelText: 'İptal', danger: true }
+        'Kodlama Modu seçili workspace dosyalarını okuyabilir ve onayından sonra değiştirebilir. Workspace dışındaki dosyalara erişim engellenir; workspace OS sandbox değildir. Devam etmek istiyor musun?',
+        { confirmText: "Kodlama Modu'nu aç", cancelText: 'İptal', danger: true }
       );
       if (!confirmed) return;
       try {
@@ -1989,9 +2013,11 @@ function initializeEventListeners() {
         });
         lastStatus = data;
         setCodingUi(true, 'Kodlama Modu aktif.');
+        setShellUi(!!data.shell_permission_enabled, null);
         updateModal(data);
       } catch (err) {
         setCodingUi(false, null);
+        setShellUi(false, null);
         uiModule.showError(err.message || 'Kodlama Modu açılamadı.');
         updateModal(await refreshStatus());
       }
@@ -2005,6 +2031,40 @@ function initializeEventListeners() {
         });
       } catch (_) {}
       setCodingUi(false, 'Kodlama Modu pasif.');
+      setShellUi(false, null);
+      updateModal(await refreshStatus());
+    }
+
+    async function enableShellPermission() {
+      const confirmed = await uiModule.styledConfirm(
+        'Shell erişimi gerçek işletim sistemi komutları çalıştırabilir. Workspace sandbox değildir. Devam etmek istiyor musun?',
+        { confirmText: 'Shell izni ver', cancelText: 'İptal', danger: true }
+      );
+      if (!confirmed) return;
+      try {
+        const data = await api('/api/coding-mode/enable-shell', {
+          method: 'POST',
+          body: JSON.stringify({ confirm: true, coding_mode_session: codingSession, workspace: currentWorkspace() }),
+        });
+        lastStatus = data;
+        setCodingUi(!!data.coding_mode_enabled, null);
+        setShellUi(true, 'Shell izni aktif.');
+        updateModal(data);
+      } catch (err) {
+        setShellUi(false, null);
+        uiModule.showError(err.message || 'Shell izni açılamadı.');
+        updateModal(await refreshStatus());
+      }
+    }
+
+    async function disableShellPermission() {
+      try {
+        await api('/api/coding-mode/disable-shell', {
+          method: 'POST',
+          body: JSON.stringify({ coding_mode_session: codingSession }),
+        });
+      } catch (_) {}
+      setShellUi(false, 'Shell izni pasif.');
       updateModal(await refreshStatus());
     }
 
@@ -2046,6 +2106,7 @@ function initializeEventListeners() {
     btn.addEventListener('click', openCodingMode);
     window.UsSeusCodingMode = {
       isActive: () => enabled,
+      shellEnabled: () => shellGranted,
       sessionId: () => codingSession,
       refreshStatus,
       disable: disableCodingMode,

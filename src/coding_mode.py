@@ -19,6 +19,7 @@ CODING_SESSION_FIELD = "coding_mode_session"
 GRANT_TTL_SECONDS = 60 * 60
 
 _GRANTS: Dict[str, Dict[str, Any]] = {}
+_SHELL_GRANTS: Dict[str, Dict[str, Any]] = {}
 
 _DANGEROUS_COMMAND_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\brm\s+-[^\n]*r[^\n]*f\b", re.I),
@@ -67,6 +68,9 @@ def _prune_expired() -> None:
     for key, grant in list(_GRANTS.items()):
         if grant.get("expires_at", 0) <= now:
             _GRANTS.pop(key, None)
+    for key, grant in list(_SHELL_GRANTS.items()):
+        if grant.get("expires_at", 0) <= now:
+            _SHELL_GRANTS.pop(key, None)
 
 
 def coding_session_id(request: Request, explicit: Optional[str] = None) -> str:
@@ -89,11 +93,6 @@ def _grant_key(request: Request, explicit: Optional[str] = None) -> str:
 
 
 def enable_coding_mode(request: Request, explicit: Optional[str] = None) -> None:
-    if not is_shell_enabled():
-        raise HTTPException(
-            status_code=403,
-            detail="Server shell is disabled. Start local env with SHELL_ENABLED=true for Coding Mode.",
-        )
     key = _grant_key(request, explicit)
     if not key:
         raise HTTPException(status_code=400, detail="Coding mode session id is required")
@@ -105,6 +104,7 @@ def disable_coding_mode(request: Request, explicit: Optional[str] = None) -> Non
     key = _grant_key(request, explicit)
     if key:
         _GRANTS.pop(key, None)
+        _SHELL_GRANTS.pop(key, None)
 
 
 def is_coding_mode_enabled(request: Request, explicit: Optional[str] = None) -> bool:
@@ -117,10 +117,42 @@ def is_coding_mode_enabled(request: Request, explicit: Optional[str] = None) -> 
 
 
 def require_coding_mode(request: Request, explicit: Optional[str] = None) -> None:
-    if not is_shell_enabled():
-        raise HTTPException(403, "Shell access is disabled by server configuration.")
     if not is_coding_mode_enabled(request, explicit):
         raise HTTPException(403, "Coding Mode permission is not enabled for this session.")
+
+
+def enable_shell_permission(request: Request, explicit: Optional[str] = None) -> None:
+    if not is_shell_enabled():
+        raise HTTPException(403, "Shell access is disabled by server configuration.")
+    require_coding_mode(request, explicit)
+    key = _grant_key(request, explicit)
+    if not key:
+        raise HTTPException(status_code=400, detail="Coding mode session id is required")
+    _prune_expired()
+    _SHELL_GRANTS[key] = {"enabled": True, "expires_at": time.time() + GRANT_TTL_SECONDS}
+
+
+def disable_shell_permission(request: Request, explicit: Optional[str] = None) -> None:
+    key = _grant_key(request, explicit)
+    if key:
+        _SHELL_GRANTS.pop(key, None)
+
+
+def is_shell_permission_enabled(request: Request, explicit: Optional[str] = None) -> bool:
+    key = _grant_key(request, explicit)
+    if not key:
+        return False
+    _prune_expired()
+    grant = _SHELL_GRANTS.get(key)
+    return bool(grant and grant.get("enabled") and grant.get("expires_at", 0) > time.time())
+
+
+def require_shell_permission(request: Request, explicit: Optional[str] = None) -> None:
+    if not is_shell_enabled():
+        raise HTTPException(403, "Shell access is disabled by server configuration.")
+    require_coding_mode(request, explicit)
+    if not is_shell_permission_enabled(request, explicit):
+        raise HTTPException(403, "Shell permission is not enabled for this session.")
 
 
 def dangerous_command_reason(command: str) -> Optional[str]:

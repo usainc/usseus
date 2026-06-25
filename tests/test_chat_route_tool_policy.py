@@ -13,8 +13,53 @@ import ast
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
 
 _CHAT_ROUTES = Path(__file__).resolve().parent.parent / "routes" / "chat_routes.py"
+
+
+def _coding_gate_client(monkeypatch, shell_enabled="true"):
+    import src.coding_mode as coding_mode
+    from routes.chat_routes import _apply_coding_mode_tool_gates
+    from routes.coding_mode_routes import setup_coding_mode_routes
+
+    coding_mode._GRANTS.clear()
+    coding_mode._SHELL_GRANTS.clear()
+    monkeypatch.setenv("AUTH_ENABLED", "false")
+    monkeypatch.setenv("SHELL_ENABLED", shell_enabled)
+    app = FastAPI()
+    app.include_router(setup_coding_mode_routes())
+
+    @app.get("/probe-chat-tool-gates")
+    def probe(request: Request, coding_mode_session: str = "test-session-1"):
+        disabled_tools = set()
+        _apply_coding_mode_tool_gates(disabled_tools, request, coding_mode_session)
+        return {"disabled_tools": sorted(disabled_tools)}
+
+    return TestClient(app)
+
+
+def _enable_coding_mode(client, workspace, session="test-session-1"):
+    return client.post(
+        "/api/coding-mode/enable",
+        json={
+            "confirm": True,
+            "coding_mode_session": session,
+            "workspace": str(workspace),
+        },
+    )
+
+
+def _enable_shell_permission(client, workspace, session="test-session-1"):
+    return client.post(
+        "/api/coding-mode/enable-shell",
+        json={
+            "confirm": True,
+            "coding_mode_session": session,
+            "workspace": str(workspace),
+        },
+    )
 
 
 # ── Source-level guards ─────────────────────────────────────────
@@ -224,6 +269,36 @@ def test_explicit_false_disables_even_for_admin():
 
 
 # ── Frontend source-level guards ──────────────────────────────
+
+def test_chat_agent_shell_tools_disabled_when_shell_master_disabled_with_coding_grant(monkeypatch, tmp_path):
+    client = _coding_gate_client(monkeypatch, shell_enabled="false")
+    assert _enable_coding_mode(client, tmp_path).status_code == 200
+
+    disabled = set(client.get("/probe-chat-tool-gates").json()["disabled_tools"])
+
+    assert {"bash", "python"}.issubset(disabled)
+
+
+def test_chat_agent_shell_tools_disabled_without_explicit_shell_grant(monkeypatch, tmp_path):
+    client = _coding_gate_client(monkeypatch, shell_enabled="true")
+    assert _enable_coding_mode(client, tmp_path).status_code == 200
+
+    disabled = set(client.get("/probe-chat-tool-gates").json()["disabled_tools"])
+
+    assert {"bash", "python"}.issubset(disabled)
+    assert "read_file" not in disabled
+
+
+def test_chat_agent_shell_tools_available_with_coding_and_shell_grants(monkeypatch, tmp_path):
+    client = _coding_gate_client(monkeypatch, shell_enabled="true")
+    assert _enable_coding_mode(client, tmp_path).status_code == 200
+    assert _enable_shell_permission(client, tmp_path).status_code == 200
+
+    disabled = set(client.get("/probe-chat-tool-gates").json()["disabled_tools"])
+
+    assert "bash" not in disabled
+    assert "python" not in disabled
+
 
 _CHAT_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "chat.js"
 
