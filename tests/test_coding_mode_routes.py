@@ -10,15 +10,28 @@ def _client(monkeypatch, shell_enabled="true"):
 
     coding_mode._GRANTS.clear()
     coding_mode._SHELL_GRANTS.clear()
+    coding_mode._PREVIEW_TOKENS.clear()
     monkeypatch.setenv("AUTH_ENABLED", "false")
     monkeypatch.setenv("SHELL_ENABLED", shell_enabled)
     app = FastAPI()
+
+    @app.middleware("http")
+    async def test_user_middleware(request, call_next):
+        user = request.headers.get("x-test-user")
+        if user:
+            request.state.current_user = user
+        return await call_next(request)
+
     app.include_router(setup_coding_mode_routes())
     app.include_router(setup_shell_routes())
     return TestClient(app)
 
 
-def _enable(client, workspace, session="test-session-1"):
+def _headers(user=None):
+    return {"x-test-user": user} if user else None
+
+
+def _enable(client, workspace, session="test-session-1", user=None):
     return client.post(
         "/api/coding-mode/enable",
         json={
@@ -26,10 +39,11 @@ def _enable(client, workspace, session="test-session-1"):
             "coding_mode_session": session,
             "workspace": str(workspace),
         },
+        headers=_headers(user),
     )
 
 
-def _enable_shell(client, workspace, session="test-session-1"):
+def _enable_shell(client, workspace, session="test-session-1", user=None):
     return client.post(
         "/api/coding-mode/enable-shell",
         json={
@@ -37,7 +51,41 @@ def _enable_shell(client, workspace, session="test-session-1"):
             "coding_mode_session": session,
             "workspace": str(workspace),
         },
+        headers=_headers(user),
     )
+
+
+def _preview(client, workspace, path="hello.txt", content="hello\n", session="test-session-1", user=None):
+    return client.post(
+        "/api/coding-mode/preview-write",
+        json={
+            "path": path,
+            "content": content,
+            "workspace": str(workspace),
+            "coding_mode_session": session,
+        },
+        headers=_headers(user),
+    )
+
+
+def _confirm(
+    client,
+    workspace,
+    path="hello.txt",
+    content="hello\n",
+    preview_id=None,
+    session="test-session-1",
+    user=None,
+):
+    payload = {
+        "path": path,
+        "content": content,
+        "workspace": str(workspace),
+        "coding_mode_session": session,
+    }
+    if preview_id is not None:
+        payload["preview_id"] = preview_id
+    return client.post("/api/coding-mode/confirm-write", json=payload, headers=_headers(user))
 
 
 def test_coding_mode_enable_allows_file_routes_when_shell_master_disabled(monkeypatch, tmp_path):
@@ -202,9 +250,11 @@ def test_workspace_write_and_read_reject_env_files(monkeypatch, tmp_path):
             "coding_mode_session": "test-session-1",
         },
     )
+    confirm_res = _confirm(client, tmp_path, path=".env", content="x", preview_id="not-used")
 
     assert write_res.status_code == 403
     assert read_res.status_code == 403
+    assert confirm_res.status_code == 403
 
 
 def test_workspace_write_rejects_absolute_path_outside_workspace(monkeypatch, tmp_path):
@@ -225,28 +275,127 @@ def test_workspace_write_rejects_absolute_path_outside_workspace(monkeypatch, tm
     assert res.status_code == 403
 
 
+def test_confirm_write_without_preview_token_fails(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path).status_code == 200
+
+    confirm = _confirm(client, tmp_path)
+
+    assert confirm.status_code == 403
+    assert "Preview token" in confirm.text
+    assert not (tmp_path / "hello.txt").exists()
+
+
+def test_confirm_write_with_invalid_preview_token_fails(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path).status_code == 200
+
+    confirm = _confirm(client, tmp_path, preview_id="not-a-real-token")
+
+    assert confirm.status_code == 403
+    assert "Preview token" in confirm.text
+    assert not (tmp_path / "hello.txt").exists()
+
+
+def test_confirm_write_with_preview_token_for_another_session_fails(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path, session="session-one").status_code == 200
+    assert _enable(client, tmp_path, session="session-two").status_code == 200
+    preview = _preview(client, tmp_path, session="session-one")
+
+    confirm = _confirm(client, tmp_path, preview_id=preview.json()["preview_id"], session="session-two")
+
+    assert confirm.status_code == 403
+    assert "does not match" in confirm.text
+    assert not (tmp_path / "hello.txt").exists()
+
+
+def test_confirm_write_with_preview_token_for_another_user_fails(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path, user="alice").status_code == 200
+    assert _enable(client, tmp_path, user="bob").status_code == 200
+    preview = _preview(client, tmp_path, user="alice")
+
+    confirm = _confirm(client, tmp_path, preview_id=preview.json()["preview_id"], user="bob")
+
+    assert confirm.status_code == 403
+    assert "does not match" in confirm.text
+    assert not (tmp_path / "hello.txt").exists()
+
+
+def test_confirm_write_with_preview_token_for_another_path_fails(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path).status_code == 200
+    preview = _preview(client, tmp_path, path="a.txt", content="hello\n")
+
+    confirm = _confirm(
+        client,
+        tmp_path,
+        path="b.txt",
+        content="hello\n",
+        preview_id=preview.json()["preview_id"],
+    )
+
+    assert confirm.status_code == 403
+    assert "does not match" in confirm.text
+    assert not (tmp_path / "b.txt").exists()
+
+
+def test_confirm_write_with_preview_token_for_another_workspace_fails(monkeypatch, tmp_path):
+    workspace_a = tmp_path / "workspace-a"
+    workspace_b = tmp_path / "workspace-b"
+    workspace_a.mkdir()
+    workspace_b.mkdir()
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, workspace_a).status_code == 200
+    preview = _preview(client, workspace_a, path="hello.txt", content="hello\n")
+
+    confirm = _confirm(
+        client,
+        workspace_b,
+        path="hello.txt",
+        content="hello\n",
+        preview_id=preview.json()["preview_id"],
+    )
+
+    assert confirm.status_code == 403
+    assert "does not match" in confirm.text
+    assert not (workspace_b / "hello.txt").exists()
+
+
+def test_confirm_write_with_changed_content_after_preview_fails(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path).status_code == 200
+    preview = _preview(client, tmp_path, content="hello\n")
+
+    confirm = _confirm(client, tmp_path, content="changed\n", preview_id=preview.json()["preview_id"])
+
+    assert confirm.status_code == 403
+    assert "does not match" in confirm.text
+    assert not (tmp_path / "hello.txt").exists()
+
+
+def test_confirm_write_with_expired_preview_token_fails(monkeypatch, tmp_path):
+    import src.coding_mode as coding_mode
+
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path).status_code == 200
+    preview = _preview(client, tmp_path)
+    coding_mode._PREVIEW_TOKENS[preview.json()["preview_id"]]["expires_at"] = 0
+
+    confirm = _confirm(client, tmp_path, preview_id=preview.json()["preview_id"])
+
+    assert confirm.status_code == 403
+    assert "Preview token" in confirm.text
+    assert not (tmp_path / "hello.txt").exists()
+
+
 def test_preview_then_confirm_write_inside_workspace(monkeypatch, tmp_path):
     client = _client(monkeypatch, shell_enabled="true")
     assert _enable(client, tmp_path).status_code == 200
 
-    preview = client.post(
-        "/api/coding-mode/preview-write",
-        json={
-            "path": "hello.txt",
-            "content": "hello\n",
-            "workspace": str(tmp_path),
-            "coding_mode_session": "test-session-1",
-        },
-    )
-    confirm = client.post(
-        "/api/coding-mode/confirm-write",
-        json={
-            "path": "hello.txt",
-            "content": "hello\n",
-            "workspace": str(tmp_path),
-            "coding_mode_session": "test-session-1",
-        },
-    )
+    preview = _preview(client, tmp_path)
+    confirm = _confirm(client, tmp_path, preview_id=preview.json()["preview_id"])
 
     assert preview.status_code == 200
     assert "+hello" in preview.json()["diff"]
@@ -254,28 +403,26 @@ def test_preview_then_confirm_write_inside_workspace(monkeypatch, tmp_path):
     assert (tmp_path / "hello.txt").read_text(encoding="utf-8") == "hello\n"
 
 
+def test_preview_token_cannot_be_reused_after_successful_confirm(monkeypatch, tmp_path):
+    client = _client(monkeypatch, shell_enabled="false")
+    assert _enable(client, tmp_path).status_code == 200
+    preview = _preview(client, tmp_path)
+    token = preview.json()["preview_id"]
+
+    first = _confirm(client, tmp_path, preview_id=token)
+    second = _confirm(client, tmp_path, preview_id=token)
+
+    assert first.status_code == 200
+    assert second.status_code == 403
+    assert "Preview token" in second.text
+
+
 def test_preview_then_confirm_write_inside_workspace_when_shell_master_disabled(monkeypatch, tmp_path):
     client = _client(monkeypatch, shell_enabled="false")
     assert _enable(client, tmp_path).status_code == 200
 
-    preview = client.post(
-        "/api/coding-mode/preview-write",
-        json={
-            "path": "hello.txt",
-            "content": "hello\n",
-            "workspace": str(tmp_path),
-            "coding_mode_session": "test-session-1",
-        },
-    )
-    confirm = client.post(
-        "/api/coding-mode/confirm-write",
-        json={
-            "path": "hello.txt",
-            "content": "hello\n",
-            "workspace": str(tmp_path),
-            "coding_mode_session": "test-session-1",
-        },
-    )
+    preview = _preview(client, tmp_path)
+    confirm = _confirm(client, tmp_path, preview_id=preview.json()["preview_id"])
 
     assert preview.status_code == 200
     assert confirm.status_code == 200
@@ -286,6 +433,7 @@ def test_disable_revokes_shell_and_file_write(monkeypatch, tmp_path):
     client = _client(monkeypatch, shell_enabled="true")
     assert _enable(client, tmp_path).status_code == 200
     assert _enable_shell(client, tmp_path).status_code == 200
+    preview = _preview(client, tmp_path)
     assert client.post(
         "/api/coding-mode/disable",
         json={"coding_mode_session": "test-session-1"},
@@ -304,6 +452,7 @@ def test_disable_revokes_shell_and_file_write(monkeypatch, tmp_path):
         json={
             "path": "hello.txt",
             "content": "x",
+            "preview_id": preview.json()["preview_id"],
             "workspace": str(tmp_path),
             "coding_mode_session": "test-session-1",
         },

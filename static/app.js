@@ -1770,6 +1770,7 @@ function initializeEventListeners() {
     let enabled = false;
     let shellGranted = false;
     let lastStatus = null;
+    let latestPreviewId = "";
 
     function currentWorkspace() {
       try { return workspaceModule.getWorkspace() || ''; } catch (_) { return ''; }
@@ -1961,6 +1962,7 @@ function initializeEventListeners() {
 
     async function loadCodingFiles(dir = '', opts = {}) {
       if (!enabled) return;
+      latestPreviewId = "";
       const modal = ensureModal();
       const picker = modal.querySelector('#coding-mode-file-picker');
       const list = modal.querySelector('#coding-mode-file-list');
@@ -1981,6 +1983,7 @@ function initializeEventListeners() {
       const modal = ensureModal();
       const diffEl = modal.querySelector('#coding-mode-diff');
       const saveBtn = modal.querySelector('#coding-mode-save');
+      latestPreviewId = "";
       saveBtn.disabled = true;
       try {
         const qs = new URLSearchParams({ coding_mode_session: codingSession, workspace: currentWorkspace(), path });
@@ -2074,14 +2077,16 @@ function initializeEventListeners() {
       const content = modal.querySelector('#coding-mode-content').value;
       const diffEl = modal.querySelector('#coding-mode-diff');
       const saveBtn = modal.querySelector('#coding-mode-save');
+      latestPreviewId = "";
       saveBtn.disabled = true;
       try {
         const data = await api('/api/coding-mode/preview-write', {
           method: 'POST',
           body: JSON.stringify({ path, content, workspace: currentWorkspace(), coding_mode_session: codingSession }),
         });
+        latestPreviewId = data.preview_id || "";
         diffEl.textContent = data.diff || '(değişiklik yok)';
-        saveBtn.disabled = false;
+        saveBtn.disabled = !latestPreviewId;
       } catch (err) {
         diffEl.textContent = err.message || 'Diff önizleme başarısız.';
       }
@@ -2094,8 +2099,9 @@ function initializeEventListeners() {
       try {
         const data = await api('/api/coding-mode/confirm-write', {
           method: 'POST',
-          body: JSON.stringify({ path, content, workspace: currentWorkspace(), coding_mode_session: codingSession }),
+          body: JSON.stringify({ path, content, preview_id: latestPreviewId, workspace: currentWorkspace(), coding_mode_session: codingSession }),
         });
+        latestPreviewId = "";
         modal.querySelector('#coding-mode-save').disabled = true;
         uiModule.showToast(`Kaydedildi: ${data.path}`, 2200);
       } catch (err) {

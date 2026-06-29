@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import re
+import hashlib
+import secrets
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -17,9 +19,11 @@ from src.tool_security import is_shell_enabled
 CODING_SESSION_HEADER = "X-Coding-Mode-Session"
 CODING_SESSION_FIELD = "coding_mode_session"
 GRANT_TTL_SECONDS = 60 * 60
+PREVIEW_TTL_SECONDS = 10 * 60
 
 _GRANTS: Dict[str, Dict[str, Any]] = {}
 _SHELL_GRANTS: Dict[str, Dict[str, Any]] = {}
+_PREVIEW_TOKENS: Dict[str, Dict[str, Any]] = {}
 
 _DANGEROUS_COMMAND_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\brm\s+-[^\n]*r[^\n]*f\b", re.I),
@@ -68,9 +72,19 @@ def _prune_expired() -> None:
     for key, grant in list(_GRANTS.items()):
         if grant.get("expires_at", 0) <= now:
             _GRANTS.pop(key, None)
+            _drop_preview_tokens_for_grant(key)
     for key, grant in list(_SHELL_GRANTS.items()):
         if grant.get("expires_at", 0) <= now:
             _SHELL_GRANTS.pop(key, None)
+    for key, preview in list(_PREVIEW_TOKENS.items()):
+        if preview.get("expires_at", 0) <= now:
+            _PREVIEW_TOKENS.pop(key, None)
+
+
+def _drop_preview_tokens_for_grant(grant_key: str) -> None:
+    for preview_id, preview in list(_PREVIEW_TOKENS.items()):
+        if preview.get("grant_key") == grant_key:
+            _PREVIEW_TOKENS.pop(preview_id, None)
 
 
 def coding_session_id(request: Request, explicit: Optional[str] = None) -> str:
@@ -105,6 +119,7 @@ def disable_coding_mode(request: Request, explicit: Optional[str] = None) -> Non
     if key:
         _GRANTS.pop(key, None)
         _SHELL_GRANTS.pop(key, None)
+        _drop_preview_tokens_for_grant(key)
 
 
 def is_coding_mode_enabled(request: Request, explicit: Optional[str] = None) -> bool:
@@ -153,6 +168,71 @@ def require_shell_permission(request: Request, explicit: Optional[str] = None) -
     require_coding_mode(request, explicit)
     if not is_shell_permission_enabled(request, explicit):
         raise HTTPException(403, "Shell permission is not enabled for this session.")
+
+
+def _content_hash(content: str) -> str:
+    return hashlib.sha256((content or "").encode("utf-8")).hexdigest()
+
+
+def _preview_binding(
+    request: Request,
+    explicit: Optional[str],
+    workspace_root: str,
+    relative_path: str,
+    content: str,
+) -> Dict[str, Any]:
+    key = _grant_key(request, explicit)
+    if not key:
+        raise HTTPException(status_code=400, detail="Coding mode session id is required")
+    return {
+        "grant_key": key,
+        "workspace_root": os.path.normcase(str(Path(workspace_root).resolve())),
+        "relative_path": str(relative_path).replace("\\", "/"),
+        "content_hash": _content_hash(content),
+    }
+
+
+def create_preview_token(
+    request: Request,
+    explicit: Optional[str],
+    workspace_root: str,
+    relative_path: str,
+    content: str,
+) -> Dict[str, Any]:
+    _prune_expired()
+    preview_id = secrets.token_urlsafe(32)
+    expires_at = time.time() + PREVIEW_TTL_SECONDS
+    _PREVIEW_TOKENS[preview_id] = {
+        **_preview_binding(request, explicit, workspace_root, relative_path, content),
+        "expires_at": expires_at,
+    }
+    return {
+        "preview_id": preview_id,
+        "expires_at": expires_at,
+        "ttl_seconds": PREVIEW_TTL_SECONDS,
+    }
+
+
+def consume_preview_token(
+    request: Request,
+    explicit: Optional[str],
+    preview_id: Optional[str],
+    workspace_root: str,
+    relative_path: str,
+    content: str,
+) -> None:
+    _prune_expired()
+    token = (preview_id or "").strip()
+    if not token:
+        raise HTTPException(403, "Preview token is required before writing.")
+    preview = _PREVIEW_TOKENS.get(token)
+    if not preview:
+        raise HTTPException(403, "Preview token is invalid or expired.")
+    expected = _preview_binding(request, explicit, workspace_root, relative_path, content)
+    for key, value in expected.items():
+        if preview.get(key) != value:
+            raise HTTPException(403, "Preview token does not match this write.")
+    _PREVIEW_TOKENS.pop(token, None)
 
 
 def dangerous_command_reason(command: str) -> Optional[str]:

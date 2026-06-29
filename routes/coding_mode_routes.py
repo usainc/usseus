@@ -13,6 +13,8 @@ from core.middleware import require_admin
 from routes.shell_routes import _reject_cross_site
 from src.coding_mode import (
     coding_session_id,
+    consume_preview_token,
+    create_preview_token,
     disable_coding_mode,
     disable_shell_permission,
     enable_coding_mode,
@@ -39,6 +41,7 @@ class CodingModeRequest(BaseModel):
 class WorkspaceFileRequest(BaseModel):
     path: str
     content: str = ""
+    preview_id: str | None = None
     workspace: str | None = None
     coding_mode_session: str | None = None
 
@@ -215,11 +218,20 @@ def setup_coding_mode_routes() -> APIRouter:
         root = _workspace_from_request(body.workspace)
         target = resolve_workspace_path(root, body.path, must_exist=False)
         diff = _diff_for(target, body.content or "")
+        relative_path = str(Path(target).relative_to(Path(root)))
+        preview = create_preview_token(
+            request,
+            body.coding_mode_session,
+            root,
+            relative_path,
+            body.content or "",
+        )
         return {
             "ok": True,
             "workspace_root": safe_display_path(root),
-            "path": str(Path(target).relative_to(Path(root))),
+            "path": relative_path,
             "diff": diff,
+            **preview,
         }
 
     @router.post("/confirm-write")
@@ -232,12 +244,21 @@ def setup_coding_mode_routes() -> APIRouter:
         root = _workspace_from_request(body.workspace)
         target = resolve_workspace_path(root, body.path, must_exist=False)
         p = Path(target)
+        relative_path = str(p.relative_to(Path(root)))
+        consume_preview_token(
+            request,
+            body.coding_mode_session,
+            body.preview_id,
+            root,
+            relative_path,
+            body.content or "",
+        )
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body.content or "", encoding="utf-8")
         return {
             "ok": True,
             "workspace_root": safe_display_path(root),
-            "path": str(p.relative_to(Path(root))),
+            "path": relative_path,
             "size": p.stat().st_size,
         }
 
