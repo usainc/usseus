@@ -1,0 +1,35 @@
+"""Backend-only entrypoint for the experimental UsSeus native desktop shell.
+
+This launcher intentionally does not open a browser or system tray. It is meant
+to be started as a child process by the native shell and forces the conservative
+local defaults before importing the FastAPI app.
+"""
+
+from __future__ import annotations
+
+import os
+
+
+def _apply_native_safe_defaults() -> tuple[str, int]:
+    os.environ["APP_BIND"] = "127.0.0.1"
+    os.environ.setdefault("APP_PORT", "7000")
+    os.environ["AUTH_ENABLED"] = "true"
+    os.environ["LOCALHOST_BYPASS"] = "false"
+    os.environ["SHELL_ENABLED"] = "false"
+
+    bind_host = os.environ["APP_BIND"]
+    try:
+        bind_port = int(os.environ["APP_PORT"])
+    except ValueError:
+        bind_port = 7000
+        os.environ["APP_PORT"] = "7000"
+    return bind_host, bind_port
+
+
+if __name__ == "__main__":
+    bind_host, bind_port = _apply_native_safe_defaults()
+
+    import uvicorn
+    from app import app
+
+    uvicorn.run(app, host=bind_host, port=bind_port, log_level="info")

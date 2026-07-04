@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UsSeus Baslatilamadi</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, Segoe UI, system-ui, sans-serif;
+      background: #07090d;
+      color: #f5e7c8;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(216, 176, 111, 0.12), transparent 28rem),
+        #07090d;
+    }
+    main {
+      width: min(560px, calc(100vw - 48px));
+      border: 1px solid rgba(216, 176, 111, 0.45);
+      border-radius: 10px;
+      padding: 28px;
+      background: rgba(12, 15, 21, 0.94);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+    p {
+      margin: 0 0 12px;
+      color: #d5c7a9;
+      line-height: 1.55;
+    }
+    code {
+      color: #f1c982;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>UsSeus backend baslatilamadi</h1>
+    <p>Native shell, yerel backend hazirlik kontrolunu zamaninda tamamlayamadi.</p>
+    <p>Port cakismasi, eksik Python/PyInstaller sidecar veya baslangic hatasi olabilir.</p>
+    <p>Guvenli varsayilanlar korunur: <code>127.0.0.1</code>, <code>AUTH_ENABLED=true</code>, <code>LOCALHOST_BYPASS=false</code>, <code>SHELL_ENABLED=false</code>.</p>
+  </main>
+</body>
+</html>
