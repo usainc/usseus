@@ -103,6 +103,7 @@ fn start_backend(port: u16) -> NativeResult<Child> {
         .env("AUTH_ENABLED", "true")
         .env("LOCALHOST_BYPASS", "false")
         .env("SHELL_ENABLED", "false")
+        .env("ODYSSEUS_DISABLE_MCP", "true")
         .env("USSEUS_NATIVE_SHELL", "1");
 
     #[cfg(windows)]

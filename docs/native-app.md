@@ -20,6 +20,7 @@ APP_BIND=127.0.0.1
 AUTH_ENABLED=true
 LOCALHOST_BYPASS=false
 SHELL_ENABLED=false
+ODYSSEUS_DISABLE_MCP=true
 ```
 
 `APP_PORT` defaults to `7000`. The Tauri shell probes `7000-7010` and passes the
@@ -27,10 +28,25 @@ selected loopback port to the backend process.
 
 ## Windows development flow
 
-Backend sidecar prototype:
+Build the backend sidecar from an isolated Python 3.11 virtual environment. Do
+not use a global Conda or system environment for this step, because optional
+GUI/ML packages can make PyInstaller discovery non-deterministic.
 
 ```powershell
-py -3 -m PyInstaller --noconfirm --clean UsSeusBackend.spec
+py -3.11 -m venv .venv-native-build
+.\.venv-native-build\Scripts\python.exe -m pip install --upgrade pip setuptools wheel
+.\.venv-native-build\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
+.\.venv-native-build\Scripts\python.exe -m PyInstaller --noconfirm --clean UsSeusBackend.spec
+```
+
+The first native sidecar milestone intentionally installs `requirements.txt`
+only. Do not install `requirements-optional.txt` unless a later packaging task
+explicitly validates those optional features.
+
+Expected sidecar output:
+
+```text
+dist\UsSeusBackend\UsSeusBackend.exe
 ```
 
 Tauri development can also run against the Python source entrypoint. From the
@@ -46,6 +62,14 @@ If a packaged backend sidecar is available, point the shell at it explicitly:
 $env:USSEUS_BACKEND_EXE = "F:\LocalOdysseus\dist\UsSeusBackend\UsSeusBackend.exe"
 cargo tauri dev --config src-tauri/tauri.conf.json
 ```
+
+For a packaged native shell, place `UsSeusBackend.exe` next to the Tauri app
+executable or set `USSEUS_BACKEND_EXE` during development. The shell also keeps
+the source fallback to `native_backend.py` for local prototype work.
+
+The Rust toolchain and Tauri CLI are required for full native shell dev/build
+smoke. A successful backend sidecar build alone proves only the Python backend
+packaging path.
 
 ## Packaging boundaries
 
@@ -72,3 +96,8 @@ The native shell does not enable Shell. Shell still requires:
 
 Coding Mode file writes still require a backend preview token before
 `confirm-write`.
+
+The native prototype disables built-in MCP stdio startup by default. This keeps
+the frozen backend sidecar from relaunching itself as a Python interpreter for
+bundled MCP scripts; MCP integration can be revisited as a separate packaging
+task.

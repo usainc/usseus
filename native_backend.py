@@ -8,6 +8,7 @@ local defaults before importing the FastAPI app.
 from __future__ import annotations
 
 import os
+from multiprocessing import freeze_support
 
 
 def _apply_native_safe_defaults() -> tuple[str, int]:
@@ -16,6 +17,7 @@ def _apply_native_safe_defaults() -> tuple[str, int]:
     os.environ["AUTH_ENABLED"] = "true"
     os.environ["LOCALHOST_BYPASS"] = "false"
     os.environ["SHELL_ENABLED"] = "false"
+    os.environ["ODYSSEUS_DISABLE_MCP"] = "true"
 
     bind_host = os.environ["APP_BIND"]
     try:
@@ -27,6 +29,7 @@ def _apply_native_safe_defaults() -> tuple[str, int]:
 
 
 if __name__ == "__main__":
+    freeze_support()
     bind_host, bind_port = _apply_native_safe_defaults()
 
     import uvicorn
