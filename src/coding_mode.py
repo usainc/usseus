@@ -6,7 +6,9 @@ import os
 import re
 import hashlib
 import secrets
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -24,6 +26,7 @@ PREVIEW_TTL_SECONDS = 10 * 60
 _GRANTS: Dict[str, Dict[str, Any]] = {}
 _SHELL_GRANTS: Dict[str, Dict[str, Any]] = {}
 _PREVIEW_TOKENS: Dict[str, Dict[str, Any]] = {}
+_PREVIEW_LOCK = threading.RLock()
 
 _DANGEROUS_COMMAND_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\brm\s+-[^\n]*r[^\n]*f\b", re.I),
@@ -170,8 +173,28 @@ def require_shell_permission(request: Request, explicit: Optional[str] = None) -
         raise HTTPException(403, "Shell permission is not enabled for this session.")
 
 
-def _content_hash(content: str) -> str:
+def content_hash(content: str) -> str:
     return hashlib.sha256((content or "").encode("utf-8")).hexdigest()
+
+
+def file_hash(path: str | Path) -> str | None:
+    p = Path(path)
+    if not p.exists():
+        return None
+    if not p.is_file():
+        raise HTTPException(400, "Path is not a file")
+    digest = hashlib.sha256()
+    with p.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(128 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+@contextmanager
+def preview_confirmation_lock():
+    """Serialize preview validation, atomic replacement, and token consume."""
+    with _PREVIEW_LOCK:
+        yield
 
 
 def _preview_binding(
@@ -188,7 +211,7 @@ def _preview_binding(
         "grant_key": key,
         "workspace_root": os.path.normcase(str(Path(workspace_root).resolve())),
         "relative_path": str(relative_path).replace("\\", "/"),
-        "content_hash": _content_hash(content),
+        "content_hash": content_hash(content),
     }
 
 
@@ -198,19 +221,57 @@ def create_preview_token(
     workspace_root: str,
     relative_path: str,
     content: str,
+    *,
+    base_hash: str | None = None,
+    operation: str | None = None,
+    task_id: str | None = None,
 ) -> Dict[str, Any]:
-    _prune_expired()
-    preview_id = secrets.token_urlsafe(32)
-    expires_at = time.time() + PREVIEW_TTL_SECONDS
-    _PREVIEW_TOKENS[preview_id] = {
-        **_preview_binding(request, explicit, workspace_root, relative_path, content),
-        "expires_at": expires_at,
-    }
+    with _PREVIEW_LOCK:
+        _prune_expired()
+        preview_id = secrets.token_urlsafe(32)
+        expires_at = time.time() + PREVIEW_TTL_SECONDS
+        _PREVIEW_TOKENS[preview_id] = {
+            **_preview_binding(request, explicit, workspace_root, relative_path, content),
+            "base_hash": base_hash,
+            "operation": operation or ("modify" if base_hash else "create"),
+            "task_id": task_id,
+            "expires_at": expires_at,
+        }
     return {
         "preview_id": preview_id,
         "expires_at": expires_at,
         "ttl_seconds": PREVIEW_TTL_SECONDS,
+        "base_hash": base_hash,
+        "new_hash": content_hash(content),
+        "operation": operation or ("modify" if base_hash else "create"),
     }
+
+
+def validate_preview_token(
+    request: Request,
+    explicit: Optional[str],
+    preview_id: Optional[str],
+    workspace_root: str,
+    relative_path: str,
+    content: str,
+    *,
+    task_id: str | None = None,
+) -> Dict[str, Any]:
+    with _PREVIEW_LOCK:
+        _prune_expired()
+        token = (preview_id or "").strip()
+        if not token:
+            raise HTTPException(403, "Preview token is required before writing.")
+        preview = _PREVIEW_TOKENS.get(token)
+        if not preview:
+            raise HTTPException(403, "Preview token is invalid or expired.")
+        expected = _preview_binding(request, explicit, workspace_root, relative_path, content)
+        for key, value in expected.items():
+            if preview.get(key) != value:
+                raise HTTPException(403, "Preview token does not match this write.")
+        if task_id is not None and preview.get("task_id") != task_id:
+            raise HTTPException(403, "Preview token does not match this coding task.")
+        return dict(preview)
 
 
 def consume_preview_token(
@@ -220,19 +281,43 @@ def consume_preview_token(
     workspace_root: str,
     relative_path: str,
     content: str,
+    *,
+    task_id: str | None = None,
 ) -> None:
-    _prune_expired()
-    token = (preview_id or "").strip()
-    if not token:
-        raise HTTPException(403, "Preview token is required before writing.")
-    preview = _PREVIEW_TOKENS.get(token)
-    if not preview:
-        raise HTTPException(403, "Preview token is invalid or expired.")
-    expected = _preview_binding(request, explicit, workspace_root, relative_path, content)
-    for key, value in expected.items():
-        if preview.get(key) != value:
-            raise HTTPException(403, "Preview token does not match this write.")
-    _PREVIEW_TOKENS.pop(token, None)
+    with _PREVIEW_LOCK:
+        validate_preview_token(
+            request,
+            explicit,
+            preview_id,
+            workspace_root,
+            relative_path,
+            content,
+            task_id=task_id,
+        )
+        _PREVIEW_TOKENS.pop((preview_id or "").strip(), None)
+
+
+def revoke_preview_token(
+    request: Request,
+    explicit: Optional[str],
+    preview_id: Optional[str],
+    *,
+    task_id: str | None = None,
+) -> bool:
+    """Revoke a pending preview owned by this user/session/task."""
+    with _PREVIEW_LOCK:
+        _prune_expired()
+        token = (preview_id or "").strip()
+        preview = _PREVIEW_TOKENS.get(token)
+        if not preview:
+            return False
+        key = _grant_key(request, explicit)
+        if not key or preview.get("grant_key") != key:
+            raise HTTPException(403, "Preview token does not match this session.")
+        if task_id is not None and preview.get("task_id") != task_id:
+            raise HTTPException(403, "Preview token does not match this coding task.")
+        _PREVIEW_TOKENS.pop(token, None)
+        return True
 
 
 def dangerous_command_reason(command: str) -> Optional[str]:
