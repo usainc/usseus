@@ -7,6 +7,8 @@ VENV="$ROOT/.venv-native-macos-build"
 DIST="$ROOT/dist/native-macos-sidecar"
 WORK="$ROOT/build/native-macos-sidecar"
 RUSTC="${RUSTC:-rustc}"
+export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$ROOT/build/pyinstaller-config}"
+export COPYFILE_DISABLE=1
 
 if [[ ! -x "$PYTHON" ]]; then
   echo "Homebrew Python 3.12 was not found at $PYTHON" >&2
@@ -24,6 +26,7 @@ if [[ ! -x "$VENV/bin/python" ]]; then
 fi
 
 "$VENV/bin/python" -m pip install -r "$ROOT/requirements.txt" pyinstaller
+rm -rf "$WORK" "$DIST" "$PYINSTALLER_CONFIG_DIR"
 "$VENV/bin/python" -m PyInstaller \
   --noconfirm \
   --clean \

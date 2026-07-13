@@ -1,20 +1,28 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::{
-    env, fs,
+    env,
     io::{Read, Write},
     net::{TcpListener, TcpStream},
-    path::{Path, PathBuf},
+    path::Path,
     process::{Child, Command},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex,
     },
     thread,
     time::{Duration, Instant},
 };
 
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+#[cfg(not(target_os = "macos"))]
+use std::{fs, path::PathBuf};
+
+use tauri::Manager;
+#[cfg(not(target_os = "macos"))]
+use tauri::{WebviewUrl, WebviewWindowBuilder, WindowEvent};
+
+#[cfg(target_os = "macos")]
+mod native_macos;
 
 #[cfg(target_os = "macos")]
 use tauri_plugin_shell::{
@@ -31,6 +39,14 @@ type NativeResult<T> = Result<T, Box<dyn std::error::Error>>;
 struct BackendState {
     child: Mutex<Option<BackendChild>>,
     port: Mutex<Option<u16>>,
+    #[cfg(target_os = "macos")]
+    starting: AtomicBool,
+    #[cfg(target_os = "macos")]
+    generation: AtomicU64,
+    #[cfg(target_os = "macos")]
+    last_error: Mutex<Option<String>>,
+    #[cfg(target_os = "macos")]
+    zoom: Mutex<f64>,
 }
 
 enum BackendChild {
@@ -61,81 +77,40 @@ fn main() {
     {
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-                for label in ["main", "startup-error"] {
-                    if let Some(window) = app.get_webview_window(label) {
-                        let _ = window.show();
-                        let _ = window.set_focus();
-                        break;
-                    }
-                }
+                native_macos::focus_existing_window(app);
             }))
-            .plugin(tauri_plugin_shell::init());
+            .plugin(tauri_plugin_shell::init())
+            .menu(native_macos::build_menu)
+            .on_menu_event(native_macos::handle_menu_event);
     }
 
     let app = builder
         .manage(BackendState {
             child: Mutex::new(None),
             port: Mutex::new(None),
+            #[cfg(target_os = "macos")]
+            starting: AtomicBool::new(false),
+            #[cfg(target_os = "macos")]
+            generation: AtomicU64::new(0),
+            #[cfg(target_os = "macos")]
+            last_error: Mutex::new(None),
+            #[cfg(target_os = "macos")]
+            zoom: Mutex::new(1.0),
         })
         .setup(|app| {
-            let runtime_dir = match prepare_runtime_dir(app) {
-                Ok(path) => path,
-                Err(_) => {
-                    show_startup_error(app, "runtime-directory")?;
-                    return Ok(());
-                }
-            };
+            #[cfg(target_os = "macos")]
+            native_macos::setup(app)?;
 
-            let Some(port) = choose_loopback_port() else {
-                show_startup_error(app, "no-safe-port")?;
-                return Ok(());
-            };
+            #[cfg(not(target_os = "macos"))]
+            setup_non_macos(app)?;
 
-            let mut backend = match start_backend(app.handle(), port, &runtime_dir) {
-                Ok(child) => child,
-                Err(_) => {
-                    show_startup_error(app, "backend-spawn")?;
-                    return Ok(());
-                }
-            };
-
-            let ready = wait_for_backend(&mut backend, port, STARTUP_TIMEOUT);
-            if !ready {
-                let reason = if backend.has_exited() {
-                    "backend-exited"
-                } else {
-                    "health-timeout"
-                };
-                stop_child(backend.child);
-                show_startup_error(app, reason)?;
-                return Ok(());
-            }
-
-            let state = app.state::<BackendState>();
-            *state
-                .child
-                .lock()
-                .map_err(|_| io_error("Backend state lock poisoned"))? = Some(backend.child);
-            *state
-                .port
-                .lock()
-                .map_err(|_| io_error("Backend port lock poisoned"))? = Some(port);
-
-            let url = format!("http://127.0.0.1:{port}/");
-            let parsed_url = url::Url::parse(&url)?;
-            if let Err(error) =
-                WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url))
-                    .title("UsSeus")
-                    .inner_size(1280.0, 860.0)
-                    .min_inner_size(960.0, 640.0)
-                    .build()
-            {
-                stop_backend(app.handle());
-                return Err(error.into());
-            }
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            native_macos::handle_window_event(window, event);
+
+            #[cfg(not(target_os = "macos"))]
             if matches!(
                 event,
                 WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed
@@ -148,6 +123,10 @@ fn main() {
         .expect("failed to build UsSeus native shell");
 
     app.run(|app_handle, event| {
+        #[cfg(target_os = "macos")]
+        native_macos::handle_run_event(app_handle, &event);
+
+        #[cfg(not(target_os = "macos"))]
         if matches!(
             event,
             tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
@@ -157,10 +136,70 @@ fn main() {
     });
 }
 
+#[cfg(not(target_os = "macos"))]
+fn setup_non_macos(app: &mut tauri::App) -> NativeResult<()> {
+    let runtime_dir = match prepare_runtime_dir(app) {
+        Ok(path) => path,
+        Err(_) => {
+            show_startup_error(app, "runtime-directory")?;
+            return Ok(());
+        }
+    };
+
+    let Some(port) = choose_loopback_port() else {
+        show_startup_error(app, "no-safe-port")?;
+        return Ok(());
+    };
+
+    let mut backend = match start_backend(app.handle(), port, &runtime_dir) {
+        Ok(child) => child,
+        Err(_) => {
+            show_startup_error(app, "backend-spawn")?;
+            return Ok(());
+        }
+    };
+
+    let ready = wait_for_backend(&mut backend, port, STARTUP_TIMEOUT);
+    if !ready {
+        let reason = if backend.has_exited() {
+            "backend-exited"
+        } else {
+            "health-timeout"
+        };
+        stop_child(backend.child);
+        show_startup_error(app, reason)?;
+        return Ok(());
+    }
+
+    let state = app.state::<BackendState>();
+    *state
+        .child
+        .lock()
+        .map_err(|_| io_error("Backend state lock poisoned"))? = Some(backend.child);
+    *state
+        .port
+        .lock()
+        .map_err(|_| io_error("Backend port lock poisoned"))? = Some(port);
+
+    let url = format!("http://127.0.0.1:{port}/");
+    let parsed_url = url::Url::parse(&url)?;
+    if let Err(error) = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url))
+        .title("UsSeus")
+        .inner_size(1280.0, 860.0)
+        .min_inner_size(960.0, 640.0)
+        .build()
+    {
+        stop_backend(app.handle());
+        return Err(error.into());
+    }
+    Ok(())
+}
+
 fn io_error(message: &str) -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::Other, message)
 }
 
+#[cfg(not(target_os = "macos"))]
 fn prepare_runtime_dir(app: &tauri::App) -> NativeResult<PathBuf> {
     let path = app.path().app_data_dir()?;
     fs::create_dir_all(&path)?;
@@ -172,6 +211,7 @@ fn prepare_runtime_dir(app: &tauri::App) -> NativeResult<PathBuf> {
     Ok(path)
 }
 
+#[cfg(not(target_os = "macos"))]
 fn show_startup_error(app: &tauri::App, reason: &str) -> tauri::Result<()> {
     let path = format!("startup-error.html?reason={reason}");
     WebviewWindowBuilder::new(app, "startup-error", WebviewUrl::App(path.into()))

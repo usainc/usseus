@@ -9,9 +9,11 @@ change to one platform does not replace the other platform's sidecar build.
 - Tauri owns the native desktop window.
 - A Python/FastAPI backend runs as a child process.
 - The backend binds only to `127.0.0.1`.
-- The native shell waits for `/api/health` before opening the UsSeus UI.
-- Closing the native window terminates the backend child process and quits the
-  app.
+- The macOS shell shows a local branded startup window immediately and keeps
+  the main UsSeus UI hidden until `/api/health` succeeds.
+- Closing the main or startup window terminates the backend child process and
+  quits the app. This deliberately simple close policy prevents a hidden local
+  service from remaining active with no visible application.
 - The native app is single-instance on macOS, so an accidental second launch
   focuses the existing window instead of starting another backend.
 
@@ -81,7 +83,48 @@ At launch, Tauri creates its application data directory (normally
 backend working directory, and passes it through the existing single data-root
 mechanism `ODYSSEUS_DATA_DIR`. Databases, auth state, sessions, uploads, caches,
 and logs therefore stay outside the app bundle and source checkout. The app
-waits for `GET /api/health` before it creates the main WebView window.
+shows a repository-owned UsSeus loading screen while it starts the backend and
+waits for `GET /api/health`. The main WebView remains hidden until its first
+page load finishes. Startup has a bounded timeout and never renders a raw
+backend error, localhost URL, environment value, or source path.
+
+### Daily-use macOS behavior
+
+Native-Mac-1B uses marketing version `0.1.0-beta.2`, bundle version `2`, bundle
+identifier `com.usainc.usseus`, and the existing approved UsSeus mark. The
+1024-pixel icon input is a mechanical rasterization of the tracked UsSeus SVG,
+not new artwork.
+
+The macOS menu bar provides About, Settings, native editing roles, reload,
+zoom, full screen, standard window actions, approved project/help links, and a
+restrained diagnostics screen. About includes the AGPL-3.0-or-later license and
+"Based on Odysseus" attribution. Settings invokes the existing settings action
+in the authenticated main UI; it does nothing while that action is unavailable
+on the login screen.
+
+The local service is monitored every three seconds. A terminated sidecar is
+treated as unavailable on the next monitor pass; otherwise three consecutive
+failed health checks are required before the UI enters recovery. Recovery does
+not restart automatically: it hides the main window and offers Retry or Quit.
+Retry stops any retained child, selects a safe loopback port again, and performs
+one bounded startup attempt. This avoids both duplicate services and an
+infinite restart loop.
+
+The diagnostics window and Copy Diagnostics action contain only the app
+version, macOS version, architecture, selected local port, health state, the
+fixed native-MCP-disabled state, and an allowlisted error code. Runtime paths,
+auth configuration, process environments, document contents, and secrets are
+not included.
+
+Closing the main window quits the application and local service. Cmd+Q does the
+same. A second launch focuses the visible existing window without starting a
+second backend. After a full quit, launching from the Dock or Finder starts one
+new app and one new backend. Keeping the backend alive with no visible window
+is intentionally not supported in this beta.
+
+Ad-hoc signing is used for local beta verification. The beta is Apple Silicon
+only and is not notarized; production Developer ID signing, notarization, and
+Intel validation remain future work. Native MCP packaging remains disabled.
 
 `USSEUS_BACKEND_EXE` remains an explicit developer/debug override. A packaged
 macOS build never needs it and normally starts the Tauri sidecar by name.
