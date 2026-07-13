@@ -1,7 +1,8 @@
-# UsSeus Native App Prototype
+# UsSeus Native App
 
-This is an experimental Windows-first native shell plan for UsSeus. It keeps the
-existing browser-based launcher intact and adds a separate native path.
+The Tauri shell is a separate native path that keeps the existing browser-based
+launchers intact. Windows and macOS use platform-specific packaging inputs so a
+change to one platform does not replace the other platform's sidecar build.
 
 ## Architecture
 
@@ -9,7 +10,10 @@ existing browser-based launcher intact and adds a separate native path.
 - A Python/FastAPI backend runs as a child process.
 - The backend binds only to `127.0.0.1`.
 - The native shell waits for `/api/health` before opening the UsSeus UI.
-- Closing the native window terminates the backend child process.
+- Closing the native window terminates the backend child process and quits the
+  app.
+- The native app is single-instance on macOS, so an accidental second launch
+  focuses the existing window instead of starting another backend.
 
 ## Safe defaults
 
@@ -23,8 +27,89 @@ SHELL_ENABLED=false
 ODYSSEUS_DISABLE_MCP=true
 ```
 
-`APP_PORT` defaults to `7000`. The Tauri shell probes `7000-7010` and passes the
-selected loopback port to the backend process.
+`APP_PORT` defaults to `7001`. The macOS Tauri shell probes `7001-7099` and
+passes the selected loopback port to both the backend and WebView. Port `7000`
+is intentionally avoided because it is reserved for ControlCe.
+
+## macOS native beta flow
+
+The native macOS beta is self-contained at runtime. It does not use the legacy
+`build-macos-app.sh` wrapper, a repository virtual environment, Homebrew Python,
+Terminal PATH, or a backend path supplied through `USSEUS_BACKEND_EXE`.
+
+Build the self-contained backend sidecar with Homebrew Python 3.12:
+
+```bash
+RUSTC=/path/to/rustc ./scripts/build-native-macos-sidecar.sh
+```
+
+The script creates the ignored `.venv-native-macos-build/` environment and
+installs only `requirements.txt` plus PyInstaller. It does not install
+`requirements-optional.txt`. It derives the host triple from
+`rustc --print host-tuple`, builds an onedir runtime, and stages its executable
+as:
+
+```text
+src-tauri/binaries/UsSeusBackend-$TARGET_TRIPLE
+```
+
+The ignored `src-tauri/binaries/UsSeusBackendRuntime/` payload is copied into
+`Contents/Resources` with `bundle.macOS.files`. The target-suffixed Tauri
+sidecar is a minimal native launcher built from
+`src-tauri/sidecar/usseus-backend-launcher.c`; it calls `execv` on the
+PyInstaller onedir executable inside that Resources payload. `execv` preserves
+the PID, so the Tauri-owned sidecar becomes the serving backend instead of
+creating a wrapper or bootloader child. This avoids the permanent parent
+process used by PyInstaller one-file mode while remaining runtime-independent
+from Homebrew Python, virtual environments, Terminal PATH, and the repo.
+
+Build the Tauri app from the repository root with a project-local CLI invocation:
+
+```bash
+npx --yes @tauri-apps/cli@2 build --config src-tauri/tauri.conf.json
+```
+
+Tauri automatically merges `src-tauri/tauri.macos.conf.json`. That file sets
+the `com.usainc.usseus` identifier, embeds `binaries/UsSeusBackend` and its
+PyInstaller runtime payload, limits the bundle targets to `app` and
+`dmg`, and uses the ad-hoc signing identity `-`.
+The capability file grants only `shell:allow-spawn` for that named sidecar; it
+does not allow arbitrary shell commands.
+
+At launch, Tauri creates its application data directory (normally
+`~/Library/Application Support/com.usainc.usseus`), sets that directory as the
+backend working directory, and passes it through the existing single data-root
+mechanism `ODYSSEUS_DATA_DIR`. Databases, auth state, sessions, uploads, caches,
+and logs therefore stay outside the app bundle and source checkout. The app
+waits for `GET /api/health` before it creates the main WebView window.
+
+`USSEUS_BACKEND_EXE` remains an explicit developer/debug override. A packaged
+macOS build never needs it and normally starts the Tauri sidecar by name.
+
+### macOS PyInstaller contents and exclusions
+
+`UsSeusBackend.macos.spec` includes tracked static UI assets, operational
+scripts used by core/Coding Mode features, hardware-fit model metadata,
+non-secret configuration, the AGPL license, and acknowledgments. It does not
+bundle `.env` files, repository `data/`, logs, databases, uploads, secrets, or
+the `mcp_servers/` source tree. Built-in native MCP startup remains disabled
+with `ODYSSEUS_DISABLE_MCP=true`.
+
+The spec excludes only packages outside the required beta surface:
+
+- PyQt, PySide, QtPy, Tk, and Matplotlib: unused GUI stacks; Tauri owns the UI.
+- Torch, TorchVision, TorchAudio, TensorFlow, Diffusers, and SciPy: optional ML
+  stacks not used by core provider HTTP calls or local-model discovery.
+- Pandas, PyArrow, Dask, Tables, and OpenPyXL: optional data-analysis stacks.
+- IPython, nbformat, Black, Sphinx, pytest, and PyInstaller: development,
+  notebook, test, documentation, and build-only tooling.
+- boto3 and botocore: optional cloud SDKs not used by the native beta.
+
+Core FastAPI/auth/chat/provider/Coding Mode/workspace/settings packages remain
+included, as do NumPy, FastEmbed/ONNX, Chroma's HTTP client, HTTP clients,
+cryptography, and the installed MCP Python dependency required by imports. The
+native milestone disables bundled MCP process startup rather than deleting core
+modules that the application imports.
 
 ## Windows development flow
 
@@ -63,9 +148,11 @@ $env:USSEUS_BACKEND_EXE = "F:\LocalOdysseus\dist\UsSeusBackend\UsSeusBackend.exe
 cargo tauri dev --config src-tauri/tauri.conf.json
 ```
 
-For a packaged native shell, place `UsSeusBackend.exe` next to the Tauri app
-executable or set `USSEUS_BACKEND_EXE` during development. The shell also keeps
-the source fallback to `native_backend.py` for local prototype work.
+For the existing Windows milestone, place `UsSeusBackend.exe` next to the Tauri
+app executable or set `USSEUS_BACKEND_EXE` during development. The non-macOS
+launcher keeps the source fallback to `native_backend.py` for local prototype
+work. The existing `UsSeusBackend.spec` and base Tauri configuration are not
+replaced by the macOS-specific files.
 
 The Rust toolchain and Tauri CLI are required for full native shell dev/build
 smoke. A successful backend sidecar build alone proves only the Python backend
@@ -83,8 +170,9 @@ Do not include local runtime state in native build outputs:
 - `*.pem`
 - token or secret files
 
-The existing `UsSeusBackend.spec` includes static assets, scripts, bundled MCP
-server sources, non-secret config files, and `.env.example` only.
+The existing Windows `UsSeusBackend.spec` includes static assets, scripts,
+bundled MCP server sources, non-secret config files, and `.env.example`. The
+macOS spec deliberately has the narrower contents documented above.
 
 ## Security notes
 

@@ -13,7 +13,7 @@ from multiprocessing import freeze_support
 
 def _apply_native_safe_defaults() -> tuple[str, int]:
     os.environ["APP_BIND"] = "127.0.0.1"
-    os.environ.setdefault("APP_PORT", "7000")
+    os.environ.setdefault("APP_PORT", "7001")
     os.environ["AUTH_ENABLED"] = "true"
     os.environ["LOCALHOST_BYPASS"] = "false"
     os.environ["SHELL_ENABLED"] = "false"
@@ -23,8 +23,8 @@ def _apply_native_safe_defaults() -> tuple[str, int]:
     try:
         bind_port = int(os.environ["APP_PORT"])
     except ValueError:
-        bind_port = 7000
-        os.environ["APP_PORT"] = "7000"
+        bind_port = 7001
+        os.environ["APP_PORT"] = "7001"
     return bind_host, bind_port
 
 

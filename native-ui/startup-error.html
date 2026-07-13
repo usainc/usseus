@@ -48,9 +48,20 @@
 <body>
   <main>
     <h1>UsSeus backend baslatilamadi</h1>
-    <p>Native shell, yerel backend hazirlik kontrolunu zamaninda tamamlayamadi.</p>
-    <p>Port cakismasi, eksik Python/PyInstaller sidecar veya baslangic hatasi olabilir.</p>
+    <p id="summary">Native shell, yerel backend hazirlik kontrolunu tamamlayamadi.</p>
+    <p id="detail">Uygulamayi kapatip yeniden acmayi deneyin.</p>
     <p>Guvenli varsayilanlar korunur: <code>127.0.0.1</code>, <code>AUTH_ENABLED=true</code>, <code>LOCALHOST_BYPASS=false</code>, <code>SHELL_ENABLED=false</code>.</p>
   </main>
+  <script>
+    const messages = {
+      "runtime-directory": "Guvenli uygulama veri dizini hazirlanamadi.",
+      "no-safe-port": "127.0.0.1 uzerinde 7001-7099 araliginda bos bir port bulunamadi.",
+      "backend-spawn": "Paketlenmis backend sidecar baslatilamadi.",
+      "backend-exited": "Backend saglik kontrolu tamamlanmadan kapandi.",
+      "health-timeout": "Backend 90 saniyelik saglik kontrolu suresinde hazir olmadi."
+    };
+    const reason = new URLSearchParams(location.search).get("reason");
+    document.getElementById("detail").textContent = messages[reason] || messages["backend-spawn"];
+  </script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimum native permissions for the UsSeus desktop windows.",
+  "windows": [
+    "main",
+    "startup-error"
+  ],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        {
+          "name": "binaries/UsSeusBackend",
+          "sidecar": true
+        }
+      ]
+    }
+  ]
+}

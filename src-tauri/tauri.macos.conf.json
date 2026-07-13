@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "UsSeus",
+  "identifier": "com.usainc.usseus",
+  "bundle": {
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "externalBin": [
+      "binaries/UsSeusBackend"
+    ],
+    "resources": [
+      "../LICENSE",
+      "../ACKNOWLEDGMENTS.md"
+    ],
+    "macOS": {
+      "files": {
+        "Resources/UsSeusBackendRuntime": "binaries/UsSeusBackendRuntime"
+      },
+      "signingIdentity": "-"
+    }
+  }
+}
