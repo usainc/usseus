@@ -177,8 +177,20 @@ Expected sidecar output:
 dist\UsSeusBackend\UsSeusBackend.exe
 ```
 
-Tauri development can also run against the Python source entrypoint. From the
-repository root, start the Tauri shell with the Rust/Tauri toolchain installed:
+Stage the PyInstaller onedir executable and runtime for Tauri after the build:
+
+```powershell
+.\scripts\stage-native-windows-sidecar.ps1
+```
+
+The staging script derives the active Windows host triple from `rustc -Vv`.
+It copies the executable to the target-suffixed, ignored Tauri sidecar path and
+copies PyInstaller's ignored `_internal` directory as a Tauri bundle resource.
+The packaged app therefore does not need the repository, `dist`, Python, a
+virtual environment, or `USSEUS_BACKEND_EXE`.
+
+From the repository root, start the Tauri shell with the staged sidecar and the
+Rust/Tauri toolchain installed:
 
 ```powershell
 cargo tauri dev --config src-tauri/tauri.conf.json
@@ -191,11 +203,10 @@ $env:USSEUS_BACKEND_EXE = "F:\LocalOdysseus\dist\UsSeusBackend\UsSeusBackend.exe
 cargo tauri dev --config src-tauri/tauri.conf.json
 ```
 
-For the existing Windows milestone, place `UsSeusBackend.exe` next to the Tauri
-app executable or set `USSEUS_BACKEND_EXE` during development. The non-macOS
-launcher keeps the source fallback to `native_backend.py` for local prototype
-work. The existing `UsSeusBackend.spec` and base Tauri configuration are not
-replaced by the macOS-specific files.
+`USSEUS_BACKEND_EXE` remains an explicit developer/debug override. Normal
+Windows builds and installed apps use only the named bundled sidecar and its
+packaged `_internal` runtime. The existing browser launcher remains separate,
+and the macOS-specific Tauri configuration is not replaced.
 
 The Rust toolchain and Tauri CLI are required for full native shell dev/build
 smoke. A successful backend sidecar build alone proves only the Python backend
@@ -214,7 +225,7 @@ Do not include local runtime state in native build outputs:
 - token or secret files
 
 The existing Windows `UsSeusBackend.spec` includes static assets, scripts,
-bundled MCP server sources, non-secret config files, and `.env.example`. The
+bundled MCP server sources, and non-secret config files. The
 macOS spec deliberately has the narrower contents documented above.
 
 ## Security notes

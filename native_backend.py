@@ -35,4 +35,7 @@ if __name__ == "__main__":
     import uvicorn
     from app import app
 
-    uvicorn.run(app, host=bind_host, port=bind_port, log_level="info")
+    # Windowed PyInstaller/pythonw processes do not have stdout/stderr. Keep
+    # Uvicorn from installing console handlers; application file logging stays
+    # active through the existing app logger configuration.
+    uvicorn.run(app, host=bind_host, port=bind_port, log_level="info", log_config=None)

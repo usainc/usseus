@@ -16,11 +16,18 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "externalBin": [
+      "binaries/UsSeusBackend"
+    ],
     "icon": [
       "../static/assets/brand/usseus-icon-192.png",
       "../static/assets/brand/usseus-icon-512.png",
       "../static/favicon.ico"
     ],
-    "resources": []
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../ACKNOWLEDGMENTS.md": "ACKNOWLEDGMENTS.md",
+      "binaries/_internal": "_internal"
+    }
   }
 }

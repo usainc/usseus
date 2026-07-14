@@ -11,7 +11,6 @@ a = Analysis(
         ('mcp_servers', 'mcp_servers'),
         ('services/hwfit/data', 'services/hwfit/data'),
         ('config', 'config'),
-        ('.env.example', '.env.example'),
     ],
     hiddenimports=[],
     hookspath=[],

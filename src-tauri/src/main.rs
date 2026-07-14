@@ -7,7 +7,7 @@ use std::{
     path::Path,
     process::{Child, Command},
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
     },
     thread,
@@ -19,16 +19,18 @@ use std::{fs, path::PathBuf};
 
 use tauri::Manager;
 #[cfg(not(target_os = "macos"))]
-use tauri::{WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{webview::PageLoadEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 #[cfg(target_os = "macos")]
 mod native_macos;
 
-#[cfg(target_os = "macos")]
 use tauri_plugin_shell::{
     process::{CommandChild, CommandEvent},
     ShellExt,
 };
+
+#[cfg(target_os = "macos")]
+use std::sync::atomic::AtomicU64;
 
 const DEFAULT_PORT: u16 = 7001;
 const MAX_FALLBACK_PORT: u16 = 7099;
@@ -39,7 +41,6 @@ type NativeResult<T> = Result<T, Box<dyn std::error::Error>>;
 struct BackendState {
     child: Mutex<Option<BackendChild>>,
     port: Mutex<Option<u16>>,
-    #[cfg(target_os = "macos")]
     starting: AtomicBool,
     #[cfg(target_os = "macos")]
     generation: AtomicU64,
@@ -51,7 +52,6 @@ struct BackendState {
 
 enum BackendChild {
     Standard(Child),
-    #[cfg(target_os = "macos")]
     Sidecar(CommandChild),
 }
 
@@ -64,31 +64,33 @@ impl RunningBackend {
     fn has_exited(&mut self) -> bool {
         match &mut self.child {
             BackendChild::Standard(child) => child.try_wait().ok().flatten().is_some(),
-            #[cfg(target_os = "macos")]
             BackendChild::Sidecar(_) => self.terminated.load(Ordering::SeqCst),
         }
     }
 }
 
 fn main() {
-    let mut builder = tauri::Builder::default();
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            #[cfg(target_os = "macos")]
+            native_macos::focus_existing_window(app);
+
+            #[cfg(not(target_os = "macos"))]
+            focus_existing_non_macos_window(app);
+        }));
 
     #[cfg(target_os = "macos")]
-    {
-        builder = builder
-            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-                native_macos::focus_existing_window(app);
-            }))
-            .plugin(tauri_plugin_shell::init())
+    let builder = {
+        builder
             .menu(native_macos::build_menu)
-            .on_menu_event(native_macos::handle_menu_event);
-    }
+            .on_menu_event(native_macos::handle_menu_event)
+    };
 
     let app = builder
         .manage(BackendState {
             child: Mutex::new(None),
             port: Mutex::new(None),
-            #[cfg(target_os = "macos")]
             starting: AtomicBool::new(false),
             #[cfg(target_os = "macos")]
             generation: AtomicU64::new(0),
@@ -111,10 +113,7 @@ fn main() {
             native_macos::handle_window_event(window, event);
 
             #[cfg(not(target_os = "macos"))]
-            if matches!(
-                event,
-                WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed
-            ) {
+            if matches!(event, WindowEvent::CloseRequested { .. }) {
                 stop_backend(window.app_handle());
                 window.app_handle().exit(0);
             }
@@ -138,6 +137,11 @@ fn main() {
 
 #[cfg(not(target_os = "macos"))]
 fn setup_non_macos(app: &mut tauri::App) -> NativeResult<()> {
+    launch_non_macos_backend(app.handle())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn launch_non_macos_backend(app: &tauri::AppHandle) -> NativeResult<()> {
     let runtime_dir = match prepare_runtime_dir(app) {
         Ok(path) => path,
         Err(_) => {
@@ -151,7 +155,7 @@ fn setup_non_macos(app: &mut tauri::App) -> NativeResult<()> {
         return Ok(());
     };
 
-    let mut backend = match start_backend(app.handle(), port, &runtime_dir) {
+    let mut backend = match start_backend(app, port, &runtime_dir) {
         Ok(child) => child,
         Err(_) => {
             show_startup_error(app, "backend-spawn")?;
@@ -189,8 +193,11 @@ fn setup_non_macos(app: &mut tauri::App) -> NativeResult<()> {
         .min_inner_size(960.0, 640.0)
         .build()
     {
-        stop_backend(app.handle());
+        stop_backend(app);
         return Err(error.into());
+    }
+    if let Some(error_window) = app.get_webview_window("startup-error") {
+        let _ = error_window.hide();
     }
     Ok(())
 }
@@ -200,7 +207,7 @@ fn io_error(message: &str) -> std::io::Error {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn prepare_runtime_dir(app: &tauri::App) -> NativeResult<PathBuf> {
+fn prepare_runtime_dir(app: &tauri::AppHandle) -> NativeResult<PathBuf> {
     let path = app.path().app_data_dir()?;
     fs::create_dir_all(&path)?;
     #[cfg(unix)]
@@ -212,13 +219,77 @@ fn prepare_runtime_dir(app: &tauri::App) -> NativeResult<PathBuf> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn show_startup_error(app: &tauri::App, reason: &str) -> tauri::Result<()> {
+fn show_startup_error(app: &tauri::AppHandle, reason: &str) -> tauri::Result<()> {
     let path = format!("startup-error.html?reason={reason}");
+    if let Some(window) = app.get_webview_window("startup-error") {
+        let script = format!("window.location.replace({path:?});");
+        let _ = window.eval(script);
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(());
+    }
     WebviewWindowBuilder::new(app, "startup-error", WebviewUrl::App(path.into()))
         .title("UsSeus")
         .inner_size(640.0, 460.0)
+        .on_page_load(handle_non_macos_error_page_load)
         .build()?;
     Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn handle_non_macos_error_page_load(
+    window: WebviewWindow,
+    payload: tauri::webview::PageLoadPayload<'_>,
+) {
+    if payload.event() != PageLoadEvent::Finished {
+        return;
+    }
+    let action = payload
+        .url()
+        .query_pairs()
+        .find(|(key, _)| key == "action")
+        .map(|(_, value)| value.into_owned());
+    match action.as_deref() {
+        Some("retry") => begin_non_macos_backend_start(window.app_handle().clone()),
+        Some("quit") => {
+            stop_backend(window.app_handle());
+            window.app_handle().exit(0);
+        }
+        _ => {}
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn begin_non_macos_backend_start(app: tauri::AppHandle) {
+    let state = app.state::<BackendState>();
+    if state
+        .starting
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+    thread::spawn(move || {
+        stop_backend(&app);
+        if launch_non_macos_backend(&app).is_err() {
+            let _ = show_startup_error(&app, "backend-state");
+        }
+        app.state::<BackendState>()
+            .starting
+            .store(false, Ordering::SeqCst);
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn focus_existing_non_macos_window(app: &tauri::AppHandle) {
+    for label in ["main", "startup-error"] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.show();
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+            return;
+        }
+    }
 }
 
 fn choose_loopback_port() -> Option<u16> {
@@ -248,7 +319,7 @@ fn start_backend(
         });
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         let command = app
             .shell()
@@ -278,7 +349,7 @@ fn start_backend(
         });
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     {
         let mut command = backend_command()?;
         configure_standard_command(&mut command, port, runtime_dir);
@@ -315,7 +386,7 @@ fn configure_standard_command(command: &mut Command, port: u16, runtime_dir: &Pa
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn backend_command() -> NativeResult<Command> {
     for candidate in adjacent_backend_candidates() {
         if candidate.exists() {
@@ -337,7 +408,7 @@ fn backend_command() -> NativeResult<Command> {
     Ok(command)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn adjacent_backend_candidates() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(current_exe) = env::current_exe() {
@@ -351,7 +422,7 @@ fn adjacent_backend_candidates() -> Vec<PathBuf> {
     candidates
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn find_dev_backend_script() -> Option<PathBuf> {
     let candidates = [
         Path::new("native_backend.py").to_path_buf(),
@@ -410,7 +481,6 @@ fn stop_child(child: BackendChild) {
             let _ = child.kill();
             let _ = child.wait();
         }
-        #[cfg(target_os = "macos")]
         BackendChild::Sidecar(child) => {
             let _ = child.kill();
         }
