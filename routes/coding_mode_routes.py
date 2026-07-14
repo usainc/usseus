@@ -92,6 +92,19 @@ def _validate_parent(target: Path) -> None:
         raise HTTPException(400, "Parent directory does not exist")
 
 
+def _remove_temp_file(path: str | None) -> None:
+    if not path:
+        return
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        return
+    except PermissionError:
+        # Windows cannot unlink a read-only staged file after a failed replace.
+        os.chmod(path, 0o600)
+        os.unlink(path)
+
+
 def _atomic_write(target: Path, content: str) -> int:
     """Flush and atomically replace one UTF-8 file on the same filesystem."""
     _validate_parent(target)
@@ -116,10 +129,7 @@ def _atomic_write(target: Path, content: str) -> int:
             pass
         return len(data)
     finally:
-        try:
-            os.unlink(temp_name)
-        except FileNotFoundError:
-            pass
+        _remove_temp_file(temp_name)
 
 
 def _atomic_apply_batch(prepared: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -175,10 +185,7 @@ def _atomic_apply_batch(prepared: list[dict[str, Any]]) -> list[dict[str, Any]]:
                             os.chmod(rollback_name, item["old_mode"])
                         os.replace(rollback_name, target)
                     finally:
-                        try:
-                            os.unlink(rollback_name)
-                        except FileNotFoundError:
-                            pass
+                        _remove_temp_file(rollback_name)
                 else:
                     target.unlink(missing_ok=True)
             except Exception as exc:
@@ -189,10 +196,7 @@ def _atomic_apply_batch(prepared: list[dict[str, Any]]) -> list[dict[str, Any]]:
     finally:
         for item in staged:
             if item.get("temp_name"):
-                try:
-                    os.unlink(item["temp_name"])
-                except FileNotFoundError:
-                    pass
+                _remove_temp_file(item["temp_name"])
     return [{"path": item["relative_path"], "size": item["size"]} for item in applied]
 
 

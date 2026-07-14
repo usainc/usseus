@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -9,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from core.database import Base
-from routes.coding_mode_routes import _atomic_apply_batch, setup_coding_mode_routes
+from routes.coding_mode_routes import _atomic_apply_batch, _atomic_write, setup_coding_mode_routes
 from routes.coding_task_routes import setup_coding_task_routes
 from src.coding_tasks import (
     CodingTaskService,
@@ -435,6 +437,21 @@ def test_atomic_multi_file_failure_rolls_back(monkeypatch, tmp_path):
     assert first.read_text(encoding="utf-8") == "first-old"
     assert second.read_text(encoding="utf-8") == "second-old"
     assert not list(tmp_path.glob(".usseus-*.tmp"))
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows read-only cleanup regression")
+def test_atomic_write_cleans_read_only_temp_after_replace_failure(tmp_path):
+    target = tmp_path / "readonly.txt"
+    target.write_text("old", encoding="utf-8")
+    os.chmod(target, stat.S_IREAD)
+
+    try:
+        with pytest.raises(PermissionError):
+            _atomic_write(target, "new")
+        assert target.read_text(encoding="utf-8") == "old"
+        assert not list(tmp_path.glob(".usseus-write-*.tmp"))
+    finally:
+        os.chmod(target, stat.S_IREAD | stat.S_IWRITE)
 
 
 def test_event_sanitization_and_bounds(service, tmp_path):
