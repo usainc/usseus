@@ -189,6 +189,69 @@ body .confirm-btn-primary:hover {
   line-height: 1.45;
 }
 
+.coding-task-panel {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+}
+
+.coding-task-heading-row,
+.coding-task-meta,
+.coding-task-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coding-task-heading-row {
+  justify-content: space-between;
+}
+
+.coding-task-heading-row h5 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.coding-task-card {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.coding-task-card.hidden {
+  display: none;
+}
+
+.coding-task-objective {
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.coding-task-meta span,
+.coding-task-validation,
+.coding-task-summary {
+  color: color-mix(in srgb, var(--fg) 70%, transparent);
+  font-size: 12px;
+}
+
+.coding-task-meta span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+}
+
+.coding-task-previews {
+  white-space: pre-wrap;
+  color: color-mix(in srgb, var(--fg) 76%, transparent);
+  font: 12px/1.5 var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+}
+
 .coding-mode-editor {
   display: grid;
   gap: 8px;

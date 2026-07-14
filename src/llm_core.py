@@ -187,6 +187,19 @@ def _stream_delta_event(text: str, *, thinking: bool = False) -> str:
         payload["thinking"] = True
     return f"data: {json.dumps(payload)}\n\n"
 
+
+def _stream_finish_event(reason: Optional[str]) -> str:
+    """Provider-neutral termination metadata for durable consumers.
+
+    Existing chat clients safely ignore unknown SSE data event types. Coding
+    task controllers use this signal to distinguish normal stops from token
+    limits; an EOF without this event remains explicitly incomplete.
+    """
+    normalized = str(reason or "stop").strip().lower().replace(" ", "_")
+    if normalized in {"max_tokens", "max_output_tokens"}:
+        normalized = "length"
+    return f'data: {json.dumps({"type": "finish", "finish_reason": normalized})}\n\n'
+
 def _model_activity_key(url: str, model: str) -> str:
     return f"{(url or '').strip()}|{(model or '').strip()}"
 
@@ -1811,11 +1824,15 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
                         if delta:
                             yield f'data: {json.dumps({"delta": delta})}\n\n'
                     elif evt == "response.completed":
-                        usage = (data.get("response") or {}).get("usage") or data.get("usage") or {}
+                        response_data = data.get("response") or {}
+                        usage = response_data.get("usage") or data.get("usage") or {}
                         input_tokens = usage.get("input_tokens") or usage.get("prompt_tokens") or input_tokens
                         output_tokens = usage.get("output_tokens") or usage.get("completion_tokens") or output_tokens
                         if input_tokens or output_tokens:
                             yield f'data: {json.dumps({"type": "usage", "data": {"input_tokens": input_tokens, "output_tokens": output_tokens}})}\n\n'
+                        incomplete = response_data.get("incomplete_details") or {}
+                        finish_reason = incomplete.get("reason") or response_data.get("status") or "stop"
+                        yield _stream_finish_event(finish_reason)
                         yield "data: [DONE]\n\n"
                         return
                     elif evt in ("response.failed", "error"):
@@ -1881,6 +1898,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
                             yield f'data: {json.dumps({"type": "tool_calls", "calls": _ollama_tool_calls})}\n\n'
                         if j.get("prompt_eval_count") is not None or j.get("eval_count") is not None:
                             yield f'data: {json.dumps({"type": "usage", "data": {"input_tokens": j.get("prompt_eval_count", 0), "output_tokens": j.get("eval_count", 0)}})}\n\n'
+                        yield _stream_finish_event(j.get("done_reason") or "stop")
                         yield "data: [DONE]\n\n"
                         return
                 for part, is_thinking in _harmony_router.flush():
@@ -1908,6 +1926,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
         _anth_tool_blocks: Dict[int, Dict] = {}
         _anth_block_idx = -1
         _anth_block_type = ""
+        _anth_stop_reason = "stop"
         try:
             client = _get_http_client()
             async with client.stream('POST', target_url, json=payload, headers=h, timeout=stream_timeout) as r:
@@ -1969,6 +1988,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
                                     _c_read, _c_write, _anth_input_tokens,
                                 )
                         elif evt == "message_delta":
+                            _anth_stop_reason = (j.get("delta") or {}).get("stop_reason") or _anth_stop_reason
                             _anth_output_tokens = j.get("usage", {}).get("output_tokens", 0)
                         elif evt == "message_stop":
                             # Emit accumulated tool calls in OpenAI-compatible format
@@ -1984,6 +2004,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
                                 yield f'data: {json.dumps({"type": "tool_calls", "calls": calls})}\n\n'
                             if _anth_input_tokens or _anth_output_tokens:
                                 yield f'data: {json.dumps({"type": "usage", "data": {"input_tokens": _anth_input_tokens, "output_tokens": _anth_output_tokens}})}\n\n'
+                            yield _stream_finish_event(_anth_stop_reason)
                             yield "data: [DONE]\n\n"
                             return
                         elif evt == "error":
@@ -2021,6 +2042,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
     _harmony_active = False       # sticky: gpt-oss harmony <|channel|> stream detected
     _actual_model = ""
     _actual_model_announced = False
+    _finish_reason = None
 
     def _emit_tool_calls():
         """Build the tool_calls event string if any were accumulated."""
@@ -2071,6 +2093,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
                         tc_event = _emit_tool_calls()
                         if tc_event:
                             yield tc_event
+                        yield _stream_finish_event(_finish_reason or "stop")
                         yield "data: [DONE]\n\n"
                         return
 
@@ -2126,6 +2149,8 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
                                     _c0 = (j["choices"] or [None])[0]
                                     if _c0 is None:
                                         continue
+                                    if _c0.get("finish_reason"):
+                                        _finish_reason = _c0.get("finish_reason")
                                     delta = _c0.get("delta") or {}
                                     if isinstance(delta, dict):
                                         # Text content
@@ -2259,6 +2284,8 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
             tc_event = _emit_tool_calls()
             if tc_event:
                 yield tc_event
+            if _finish_reason:
+                yield _stream_finish_event(_finish_reason)
             yield "data: [DONE]\n\n"
 
     except (httpx.ConnectError, httpx.ConnectTimeout) as e:

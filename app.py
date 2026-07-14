@@ -714,6 +714,9 @@ app.include_router(setup_workspace_routes())
 from routes.coding_mode_routes import setup_coding_mode_routes
 app.include_router(setup_coding_mode_routes())
 
+from routes.coding_task_routes import setup_coding_task_routes
+app.include_router(setup_coding_task_routes())
+
 # Hardware model fitting (cookbook "What Fits?" tab)
 from routes.hwfit_routes import setup_hwfit_routes
 app.include_router(setup_hwfit_routes())
@@ -919,6 +922,20 @@ async def _startup_event():
     global upload_cleanup_task
     logger.info("Application starting up...")
     webhook_manager.set_loop(asyncio.get_running_loop())
+    # Durable coding tasks are never blindly re-executed after a process
+    # restart. Active states become explicitly resumable, and pending tool
+    # ledger entries become interrupted so idempotency checks can prevent a
+    # duplicate side effect.
+    try:
+        from src.coding_tasks import get_coding_task_service
+        recovered = await asyncio.to_thread(
+            get_coding_task_service().recover_interrupted,
+            reason="backend_restart",
+        )
+        if recovered:
+            logger.info("Paused %s interrupted coding task(s) for safe resume", recovered)
+    except Exception as e:
+        logger.warning("Coding task restart recovery failed: %s", e)
     # Wipe any leftover incognito sessions from previous process — they're
     # ephemeral by design and must not survive a restart.
     try:
@@ -1156,6 +1173,14 @@ async def _startup_event():
 
 async def _shutdown_event():
     logger.info("Application shutting down...")
+    try:
+        from src.coding_tasks import get_coding_task_service
+        await asyncio.to_thread(
+            get_coding_task_service().recover_interrupted,
+            reason="app_shutdown",
+        )
+    except Exception as e:
+        logger.warning("Coding task shutdown checkpoint failed: %s", e)
     if upload_cleanup_task:
         upload_cleanup_task.cancel()
         try:

@@ -1771,6 +1771,9 @@ function initializeEventListeners() {
     let shellGranted = false;
     let lastStatus = null;
     let latestPreviewId = "";
+    let latestPreviewContent = "";
+    let activeTaskId = "";
+    let activeTask = null;
 
     function currentWorkspace() {
       try { return workspaceModule.getWorkspace() || ''; } catch (_) { return ''; }
@@ -1841,6 +1844,34 @@ function initializeEventListeners() {
             <div id="coding-mode-shell-status" class="coding-mode-status">Shell izni pasif.</div>
             <p class="coding-mode-warning">Bu özellik yerel dosyaları değiştirebilir. Yalnızca güvendiğin model ve promptlarla kullan. Workspace dışındaki dosyalara erişim engellenir; workspace OS sandbox değildir.</p>
             <div class="coding-mode-workspace">Aktif workspace: <code id="coding-mode-workspace"></code></div>
+            <section class="coding-task-panel" aria-labelledby="coding-task-heading">
+              <div class="coding-task-heading-row">
+                <h5 id="coding-task-heading">Kalıcı Kodlama Görevi</h5>
+                <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-refresh">Yenile</button>
+              </div>
+              <textarea id="coding-task-objective" class="settings-input" rows="3" placeholder="Kodlama görevinin hedefini yaz..."></textarea>
+              <button type="button" class="confirm-btn confirm-btn-primary" id="coding-task-create">Görevi başlat</button>
+              <div id="coding-task-card" class="coding-task-card hidden" aria-live="polite">
+                <div id="coding-task-objective-view" class="coding-task-objective"></div>
+                <div class="coding-task-meta">
+                  <span id="coding-task-status"></span>
+                  <span id="coding-task-step"></span>
+                  <span id="coding-task-progress"></span>
+                  <span id="coding-task-continuation"></span>
+                </div>
+                <div id="coding-task-validation" class="coding-task-validation"></div>
+                <div class="coding-task-controls">
+                  <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-review">Değişiklikleri incele</button>
+                  <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-reject">Değişiklikleri reddet</button>
+                  <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-resume">Sürdür</button>
+                  <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-pause">Duraklat</button>
+                  <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-retry">Tekrar dene</button>
+                  <button type="button" class="confirm-btn confirm-btn-secondary" id="coding-task-cancel">İptal et</button>
+                </div>
+                <div id="coding-task-previews" class="coding-task-previews"></div>
+                <div id="coding-task-summary" class="coding-task-summary"></div>
+              </div>
+            </section>
             <div class="coding-mode-editor">
               <label class="settings-label" for="coding-mode-path">Dosya yolu</label>
               <input id="coding-mode-path" class="settings-input" placeholder="hello.txt">
@@ -1882,6 +1913,14 @@ function initializeEventListeners() {
       modal.querySelector('#coding-mode-save').addEventListener('click', confirmCodingWrite);
       modal.querySelector('#coding-mode-pick-file').addEventListener('click', () => loadCodingFiles(''));
       modal.querySelector('#coding-mode-refresh-files').addEventListener('click', () => loadCodingFiles(modal.dataset.codingModeDir || ''));
+      modal.querySelector('#coding-task-create').addEventListener('click', createCodingTask);
+      modal.querySelector('#coding-task-refresh').addEventListener('click', refreshCodingTasks);
+      modal.querySelector('#coding-task-review').addEventListener('click', reviewCodingTaskPreviews);
+      modal.querySelector('#coding-task-reject').addEventListener('click', rejectCodingTaskPreviews);
+      modal.querySelector('#coding-task-resume').addEventListener('click', () => codingTaskAction('resume'));
+      modal.querySelector('#coding-task-pause').addEventListener('click', () => codingTaskAction('pause'));
+      modal.querySelector('#coding-task-retry').addEventListener('click', () => codingTaskAction('resume'));
+      modal.querySelector('#coding-task-cancel').addEventListener('click', () => codingTaskAction('cancel'));
       return modal;
     }
 
@@ -1915,7 +1954,120 @@ function initializeEventListeners() {
         enableShellBtn.disabled = shellGranted;
         disableShellBtn.disabled = !shellGranted;
       }
-      if (enabled) loadCodingFiles(modal.dataset.codingModeDir || '', { silent: true });
+      if (enabled) {
+        loadCodingFiles(modal.dataset.codingModeDir || '', { silent: true });
+        refreshCodingTasks();
+      }
+    }
+
+    const taskStatusText = {
+      queued: 'Sırada', planning: 'Değişiklikler planlanıyor', running: 'Workspace inceleniyor',
+      waiting_for_confirmation: 'Onayınızı bekliyor', continuing: 'Bağlantı kesildi — checkpoint üzerinden sürdürülüyor',
+      completed: 'Görev tamamlandı', failed: 'Görev başarısız', cancelled: 'Görev iptal edildi',
+      paused: 'Görev duraklatıldı',
+    };
+
+    function renderCodingTask(task) {
+      const modal = ensureModal();
+      const card = modal.querySelector('#coding-task-card');
+      activeTask = task || null;
+      activeTaskId = task?.id || '';
+      card.classList.toggle('hidden', !task);
+      if (!task) return;
+      modal.querySelector('#coding-task-objective-view').textContent = task.objective || '';
+      modal.querySelector('#coding-task-status').textContent = taskStatusText[task.status] || task.status || '';
+      modal.querySelector('#coding-task-step').textContent = task.current_step ? `Adım: ${task.current_step}` : 'Adım yok';
+      modal.querySelector('#coding-task-progress').textContent = `${(task.completed_steps || []).length}/${(task.plan || []).length} adım`;
+      modal.querySelector('#coding-task-continuation').textContent = task.continuation_count ? `Devam denemesi ${task.continuation_count}/3` : '';
+      const validation = task.validation_state || {};
+      modal.querySelector('#coding-task-validation').textContent = `Doğrulama: ${validation.status || 'not_requested'}${validation.summary ? ` — ${validation.summary}` : ''}`;
+      modal.querySelector('#coding-task-summary').textContent = task.final_summary || (task.error_code ? `Durum kodu: ${task.error_code}` : '');
+      modal.querySelector('#coding-task-resume').disabled = !['paused', 'failed', 'waiting_for_confirmation'].includes(task.status);
+      modal.querySelector('#coding-task-pause').disabled = !['planning', 'running', 'continuing'].includes(task.status);
+      modal.querySelector('#coding-task-retry').disabled = !['paused', 'failed'].includes(task.status);
+      modal.querySelector('#coding-task-cancel').disabled = ['completed', 'cancelled'].includes(task.status);
+      modal.querySelector('#coding-task-review').disabled = !task.waiting_for_confirmation;
+      modal.querySelector('#coding-task-reject').disabled = !task.waiting_for_confirmation;
+      const saveBtn = modal.querySelector('#coding-mode-save');
+      if (saveBtn) saveBtn.textContent = activeTaskId ? 'Seçili değişikliği onayla' : 'Kaydet';
+    }
+
+    async function refreshCodingTasks() {
+      if (!enabled) return;
+      try {
+        const data = await api('/api/coding/tasks?limit=20', { headers: {} });
+        const tasks = data.tasks || [];
+        const selected = tasks.find((task) => task.id === activeTaskId)
+          || tasks.find((task) => !['completed', 'cancelled'].includes(task.status))
+          || tasks[0];
+        renderCodingTask(selected || null);
+      } catch (_) {}
+    }
+
+    async function createCodingTask() {
+      const modal = ensureModal();
+      const objective = modal.querySelector('#coding-task-objective').value.trim();
+      if (!objective) {
+        uiModule.showError('Görev hedefi gerekli.');
+        return;
+      }
+      try {
+        const task = await api('/api/coding/tasks', {
+          method: 'POST',
+          body: JSON.stringify({ objective, session_id: codingSession, coding_mode_session: codingSession, workspace: currentWorkspace() }),
+        });
+        modal.querySelector('#coding-task-objective').value = '';
+        renderCodingTask(task);
+        uiModule.showToast('Kalıcı kodlama görevi oluşturuldu.', 2200);
+      } catch (err) {
+        uiModule.showError(err.message || 'Kodlama görevi oluşturulamadı.');
+      }
+    }
+
+    async function codingTaskAction(action) {
+      if (!activeTaskId) return;
+      try {
+        const task = await api(`/api/coding/tasks/${encodeURIComponent(activeTaskId)}/${action}`, {
+          method: 'POST',
+          body: JSON.stringify({ coding_mode_session: codingSession }),
+        });
+        renderCodingTask(task);
+      } catch (err) {
+        uiModule.showError(err.message || 'Görev durumu güncellenemedi.');
+      }
+    }
+
+    async function reviewCodingTaskPreviews() {
+      if (!activeTaskId) return;
+      const modal = ensureModal();
+      try {
+        const data = await api(`/api/coding/tasks/${encodeURIComponent(activeTaskId)}/previews`, { headers: {} });
+        const previews = data.previews || [];
+        modal.querySelector('#coding-task-previews').textContent = previews.length
+          ? previews.map((item) => `${item.operation || 'modify'}: ${item.path}`).join('\n')
+          : 'Bekleyen önizleme yok.';
+      } catch (err) {
+        modal.querySelector('#coding-task-previews').textContent = err.message || 'Önizlemeler alınamadı.';
+      }
+    }
+
+    async function rejectCodingTaskPreviews() {
+      if (!activeTaskId) return;
+      try {
+        const data = await api(`/api/coding/tasks/${encodeURIComponent(activeTaskId)}/previews`, { headers: {} });
+        const previewIds = (data.previews || []).map((item) => item.preview_id).filter(Boolean);
+        if (!previewIds.length) return;
+        const task = await api(`/api/coding/tasks/${encodeURIComponent(activeTaskId)}/previews/reject`, {
+          method: 'POST',
+          body: JSON.stringify({ coding_mode_session: codingSession, preview_ids: previewIds }),
+        });
+        latestPreviewId = '';
+        latestPreviewContent = '';
+        renderCodingTask(task);
+        await reviewCodingTaskPreviews();
+      } catch (err) {
+        uiModule.showError(err.message || 'Önizlemeler reddedilemedi.');
+      }
     }
 
     function renderCodingFiles(entries, dir) {
@@ -1963,6 +2115,7 @@ function initializeEventListeners() {
     async function loadCodingFiles(dir = '', opts = {}) {
       if (!enabled) return;
       latestPreviewId = "";
+      latestPreviewContent = "";
       const modal = ensureModal();
       const picker = modal.querySelector('#coding-mode-file-picker');
       const list = modal.querySelector('#coding-mode-file-list');
@@ -1984,6 +2137,7 @@ function initializeEventListeners() {
       const diffEl = modal.querySelector('#coding-mode-diff');
       const saveBtn = modal.querySelector('#coding-mode-save');
       latestPreviewId = "";
+      latestPreviewContent = "";
       saveBtn.disabled = true;
       try {
         const qs = new URLSearchParams({ coding_mode_session: codingSession, workspace: currentWorkspace(), path });
@@ -2080,11 +2234,17 @@ function initializeEventListeners() {
       latestPreviewId = "";
       saveBtn.disabled = true;
       try {
-        const data = await api('/api/coding-mode/preview-write', {
+        const previewPath = activeTaskId
+          ? `/api/coding/tasks/${encodeURIComponent(activeTaskId)}/previews`
+          : '/api/coding-mode/preview-write';
+        const data = await api(previewPath, {
           method: 'POST',
-          body: JSON.stringify({ path, content, workspace: currentWorkspace(), coding_mode_session: codingSession }),
+          body: JSON.stringify(activeTaskId
+            ? { path, content, coding_mode_session: codingSession }
+            : { path, content, workspace: currentWorkspace(), coding_mode_session: codingSession }),
         });
         latestPreviewId = data.preview_id || "";
+        latestPreviewContent = content;
         diffEl.textContent = data.diff || '(değişiklik yok)';
         saveBtn.disabled = !latestPreviewId;
       } catch (err) {
@@ -2097,13 +2257,23 @@ function initializeEventListeners() {
       const path = modal.querySelector('#coding-mode-path').value.trim();
       const content = modal.querySelector('#coding-mode-content').value;
       try {
-        const data = await api('/api/coding-mode/confirm-write', {
+        if (content !== latestPreviewContent) throw new Error('İçerik önizlemeden sonra değişti; yeni diff önizlemesi oluştur.');
+        const confirmPath = activeTaskId
+          ? `/api/coding/tasks/${encodeURIComponent(activeTaskId)}/confirm`
+          : '/api/coding-mode/confirm-write';
+        const payload = activeTaskId
+          ? { coding_mode_session: codingSession, changes: [{ path, content, preview_id: latestPreviewId, coding_mode_session: codingSession }] }
+          : { path, content, preview_id: latestPreviewId, workspace: currentWorkspace(), coding_mode_session: codingSession };
+        const data = await api(confirmPath, {
           method: 'POST',
-          body: JSON.stringify({ path, content, preview_id: latestPreviewId, workspace: currentWorkspace(), coding_mode_session: codingSession }),
+          body: JSON.stringify(payload),
         });
         latestPreviewId = "";
+        latestPreviewContent = "";
         modal.querySelector('#coding-mode-save').disabled = true;
-        uiModule.showToast(`Kaydedildi: ${data.path}`, 2200);
+        const savedPath = data.path || data.changes?.[0]?.path || path;
+        uiModule.showToast(`Kaydedildi: ${savedPath}`, 2200);
+        if (activeTaskId) await refreshCodingTasks();
       } catch (err) {
         uiModule.showError(err.message || 'Kaydedilemedi.');
       }

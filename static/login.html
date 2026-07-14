@@ -130,6 +130,8 @@
     display: flex; justify-content: center; align-items: flex-start;
     min-height: 100vh; min-height: 100dvh;
     padding-top: 15vh;
+    width: 100%;
+    overflow-x: hidden;
     transition: padding-top 0.2s ease;
   }
   .card {
@@ -137,7 +139,9 @@
       linear-gradient(180deg, rgba(18, 22, 29, 0.92), rgba(8, 10, 14, 0.94));
     border: 1px solid rgba(218, 178, 112, 0.38);
     border-radius: 16px;
-    padding: 2rem; width: 360px; max-width: 90vw;
+    padding: 2rem;
+    width: min(360px, calc(100vw - 32px));
+    max-width: none;
     box-shadow:
       0 24px 70px rgba(0, 0, 0, 0.55),
       inset 0 1px 0 rgba(241, 212, 154, 0.08);
@@ -200,6 +204,11 @@
   @media (hover: none) and (pointer: coarse) {
     input:not(.remember-check) { font-size: 16px !important; }
   }
+  @media (max-height: 720px) {
+    body { padding-top: 5vh; }
+    .card { padding: 1.5rem 2rem; }
+    .logo { margin-bottom: 1rem; }
+  }
   /* Clear, visible focus ring for keyboard users on every focusable control. */
   input:focus-visible, a:focus-visible, button:focus-visible {
     outline: 2px solid var(--red);
@@ -245,6 +254,7 @@
     align-items: center; justify-content: center;
     font-size: 0; margin: 0; color: transparent;
   }
+  .remember-toggle[hidden] { display: none !important; }
   /* Visually hide the native checkbox but keep it in the accessibility tree
      and keyboard-focusable (display:none would drop it from tab order). It
      overlays the dot so a click/tap still toggles it. */
@@ -313,7 +323,7 @@
     <label for="password">Parola</label>
     <div class="pw-wrapper">
       <input id="password" name="password" type="password" required autocomplete="current-password">
-      <button type="button" class="pw-toggle" id="pwToggle" tabindex="-1" aria-label="Parolayı göster">
+      <button type="button" class="pw-toggle" id="pwToggle" aria-label="Parolayı göster">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>
       </button>
     </div>
@@ -322,7 +332,7 @@
       <label for="confirmParola">Parola tekrarı</label>
       <div class="pw-wrapper">
         <input id="confirmParola" name="confirmParola" type="password" autocomplete="new-password">
-        <button type="button" class="pw-toggle" id="pwToggleConfirm" tabindex="-1" aria-label="Parolayı göster">
+        <button type="button" class="pw-toggle" id="pwToggleConfirm" aria-label="Parolayı göster">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>
         </button>
       </div>
@@ -361,6 +371,7 @@
   const form = document.getElementById('authForm');
   const errEl = document.getElementById('error');
   const setupNote = document.getElementById('setupNote');
+  const passwordInput = document.getElementById('password');
   const confirmGroup = document.getElementById('confirmGroup');
   const submitBtn = document.getElementById('submitBtn');
   const toggleArea = document.getElementById('toggleArea');
@@ -383,35 +394,38 @@
       'Username required': 'Kullanıcı adı gerekli.',
       'Password required': 'Parola gerekli.'
     };
-    return map[m] || m || 'İşlem başarısız.';
+    return map[m] || 'İşlem tamamlanamadı. Lütfen bilgileri kontrol edip tekrar deneyin.';
   }
 
   function setMode(m) {
     mode = m;
     errEl.style.display = 'none';
     if (m === 'setup') {
-      setupNote.textContent = "UsSeus İlk Kurulum - Bu ekran yalnızca ilk kurulumda görünür. Bu uygulama private/local kullanım içindir.";
+      setupNote.textContent = "UsSeus İlk Kurulum — Bu cihaz için güvenli admin hesabınızı oluşturun.";
       setupNote.style.display = 'block';
       confirmGroup.style.display = 'block';
+      passwordInput.setAttribute('autocomplete', 'new-password');
       submitBtn.textContent = 'İlk admin hesabını oluştur';
       toggleArea.style.display = 'none';
-      rememberToggle.style.display = 'none';
+      rememberToggle.hidden = true;
     } else if (m === 'signup') {
       setupNote.style.display = 'none';
       confirmGroup.style.display = 'block';
+      passwordInput.setAttribute('autocomplete', 'new-password');
       submitBtn.innerHTML = '<span style="position:relative;top:1px;">Hesap oluştur</span>';
       toggleArea.style.display = 'block';
       toggleText.textContent = 'Zaten hesabın var mı? ';
       toggleLink.textContent = 'Giriş yap';
-      rememberToggle.style.display = 'none';
+      rememberToggle.hidden = true;
     } else {
       setupNote.style.display = 'none';
       confirmGroup.style.display = 'none';
+      passwordInput.setAttribute('autocomplete', 'current-password');
       submitBtn.textContent = 'Giriş yap';
       toggleArea.style.display = signupAllowed ? 'block' : 'none';
       toggleText.textContent = 'Hesabın yok mu? ';
       toggleLink.textContent = 'Hesap oluştur';
-      rememberToggle.style.display = '';
+      rememberToggle.hidden = false;
     }
   }
 

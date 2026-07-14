@@ -670,6 +670,101 @@ class TaskRun(Base):
     )
 
 
+class CodingTask(TimestampMixin, Base):
+    """Durable, owner-scoped state for one bounded Coding Mode job.
+
+    Task metadata deliberately contains only compact planning/checkpoint data.
+    Provider credentials, environment snapshots, sensitive file contents, and
+    full tool output never belong in this table.
+    """
+    __tablename__ = "coding_tasks"
+
+    id = Column(String, primary_key=True, index=True)
+    owner = Column(String, nullable=False, index=True)
+    session_id = Column(String, nullable=False, index=True)
+    coding_mode_session = Column(String, nullable=False, index=True)
+    workspace_root = Column(Text, nullable=False)
+    workspace_identity = Column(String, nullable=False, index=True)
+    objective = Column(Text, nullable=False)
+    provider = Column(String, nullable=True)
+    model = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="queued", index=True)
+    current_step = Column(String, nullable=True)
+    plan = Column(JSON, nullable=False, default=list)
+    completed_steps = Column(JSON, nullable=False, default=list)
+    pending_steps = Column(JSON, nullable=False, default=list)
+    continuation_count = Column(Integer, nullable=False, default=0)
+    retry_count = Column(Integer, nullable=False, default=0)
+    last_provider_finish_reason = Column(String, nullable=True)
+    last_checkpoint = Column(JSON, nullable=False, default=dict)
+    waiting_for_confirmation = Column(Boolean, nullable=False, default=False)
+    cancellation_requested = Column(Boolean, nullable=False, default=False)
+    validation_state = Column(JSON, nullable=False, default=dict)
+    sanitized_error_code = Column(String, nullable=True)
+    final_summary = Column(Text, nullable=True)
+
+    events = relationship(
+        "CodingTaskEvent",
+        back_populates="task",
+        cascade="all, delete-orphan",
+        order_by="CodingTaskEvent.sequence",
+    )
+    tool_runs = relationship(
+        "CodingTaskToolRun",
+        back_populates="task",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        Index("ix_coding_tasks_owner_updated", "owner", "updated_at"),
+        Index("ix_coding_tasks_owner_status", "owner", "status"),
+    )
+
+
+class CodingTaskEvent(Base):
+    """Bounded, sanitized progress record for a durable coding task."""
+    __tablename__ = "coding_task_events"
+
+    id = Column(String, primary_key=True, index=True)
+    task_id = Column(
+        String,
+        ForeignKey("coding_tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sequence = Column(Integer, nullable=False)
+    event_type = Column(String, nullable=False)
+    payload = Column(JSON, nullable=False, default=dict)
+    created_at = Column(DateTime, nullable=False, default=utcnow_naive)
+
+    task = relationship("CodingTask", back_populates="events")
+
+    __table_args__ = (
+        Index("ix_coding_task_events_sequence", "task_id", "sequence", unique=True),
+    )
+
+
+class CodingTaskToolRun(TimestampMixin, Base):
+    """Idempotency ledger for model-requested task tool operations."""
+    __tablename__ = "coding_task_tool_runs"
+
+    id = Column(String, primary_key=True, index=True)
+    task_id = Column(
+        String,
+        ForeignKey("coding_tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    owner = Column(String, nullable=False, index=True)
+    tool_name = Column(String, nullable=False)
+    idempotency_key = Column(String, nullable=False, unique=True, index=True)
+    status = Column(String, nullable=False, default="pending")
+    result_summary = Column(JSON, nullable=False, default=dict)
+    sanitized_error_code = Column(String, nullable=True)
+
+    task = relationship("CodingTask", back_populates="tool_runs")
+
+
 class Memory(Base):
     """
     SQLAlchemy model for Memory table.

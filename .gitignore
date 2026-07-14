@@ -9,6 +9,10 @@ build/
 venv/
 .venv/
 .venv-native-build/
+.venv-native-macos-build/
+.cargo-native-macos/
+.rustup-native-macos/
+.native-macos-build-volume/
 *.egg
 
 # Environment
@@ -55,6 +59,7 @@ services/data/
 
 # OS
 .DS_Store
+._*
 Thumbs.db
 
 # Build artifacts
@@ -63,6 +68,8 @@ cache/
 output.txt.txt
 src-tauri/gen/
 src-tauri/target/
+src-tauri/binaries/
+release-candidates/
 
 # Media (uploaded/generated)
 *.jpg

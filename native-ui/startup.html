@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UsSeus</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #07090d;
+      color: #f4ead7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(216, 198, 170, 0.16), transparent 19rem),
+        linear-gradient(160deg, #0d1118, #07090d 70%);
+    }
+    main {
+      width: min(440px, calc(100vw - 56px));
+      text-align: center;
+      padding: 32px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .brand img { width: 52px; height: 52px; }
+    .brand span {
+      font-size: 31px;
+      font-weight: 650;
+      letter-spacing: 0.025em;
+      color: #ead9ba;
+    }
+    .spinner {
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 20px;
+      border: 2px solid rgba(234, 217, 186, 0.17);
+      border-top-color: #dcc49d;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.35;
+      font-weight: 620;
+    }
+    p {
+      min-height: 22px;
+      margin: 0;
+      color: #a99f8e;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .spinner { animation-duration: 1.8s; }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <main aria-labelledby="startup-title">
+    <div class="brand" aria-label="UsSeus">
+      <img src="usseus-mark.svg" alt=""><span>UsSeus</span>
+    </div>
+    <div class="spinner" aria-hidden="true"></div>
+    <h1 id="startup-title">Güvenli yerel çalışma alanı başlatılıyor</h1>
+    <p id="startup-stage" role="status" aria-live="polite">UsSeus hazırlanıyor…</p>
+  </main>
+  <script>
+    const stages = {
+      starting: ["Güvenli yerel çalışma alanı başlatılıyor", "UsSeus hazırlanıyor…"],
+      preparing: ["Yerel servisler hazırlanıyor", "Verileriniz bu cihaz üzerinde kalır."],
+      opening: ["UsSeus açılıyor", "Çalışma alanınız hazır."]
+    };
+    let currentStage = "starting";
+    window.setStartupStage = (stage) => {
+      if (!stages[stage]) return;
+      currentStage = stage;
+      document.getElementById("startup-title").textContent = stages[stage][0];
+      document.getElementById("startup-stage").textContent = stages[stage][1];
+    };
+    setTimeout(() => {
+      if (currentStage === "starting") window.setStartupStage("preparing");
+    }, 900);
+  </script>
+</body>
+</html>

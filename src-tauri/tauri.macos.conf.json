@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "UsSeus",
+  "version": "0.1.0-beta.2",
+  "identifier": "com.usainc.usseus",
+  "bundle": {
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "externalBin": [
+      "binaries/UsSeusBackend"
+    ],
+    "icon": [
+      "../static/assets/brand/usseus-icon.icns",
+      "../static/assets/brand/usseus-icon-1024.png"
+    ],
+    "resources": [
+      "../LICENSE",
+      "../ACKNOWLEDGMENTS.md"
+    ],
+    "macOS": {
+      "bundleVersion": "2",
+      "files": {
+        "Resources/UsSeusBackendRuntime": "binaries/UsSeusBackendRuntime"
+      },
+      "signingIdentity": "-"
+    }
+  }
+}
