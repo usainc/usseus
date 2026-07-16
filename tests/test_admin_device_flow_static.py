@@ -42,8 +42,11 @@ def test_device_auth_selection_disables_and_dims_api_test_button():
 def test_device_auth_keeps_manual_auth_button_without_auto_opening_tab():
     auth_block = _between(_ADMIN, "async function _startProviderDeviceAuth", "// Local \"Add\" button")
 
-    assert "Authorize with OpenAI" in auth_block
-    assert "Authorize on GitHub" in auth_block
+    assert "OpenAI ile yetkilendir" in auth_block
+    assert "GitHub ile yetkilendir" in auth_block
+    assert "UsSeus bağlantısını tamamlamak için kodu kopyala, ardından yetkilendirme sayfasını aç." in auth_block
+    assert "ChatGPT yetkilendirmesi bekleniyor..." in auth_block
+    assert "GitHub yetkilendirmesi bekleniyor..." in auth_block
     assert "adm-copilot-panel" in auth_block
     assert "adm-device-auth-copy" in auth_block
     assert "openWindow: () => {}" in auth_block

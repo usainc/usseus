@@ -65,16 +65,21 @@ creating a wrapper or bootloader child. This avoids the permanent parent
 process used by PyInstaller one-file mode while remaining runtime-independent
 from Homebrew Python, virtual environments, Terminal PATH, and the repo.
 
-Build the Tauri app from the repository root with a project-local CLI invocation:
+Build the Tauri app and DMG from the repository root with the canonical macOS
+wrapper after the sidecar staging step succeeds:
 
 ```bash
-npx --yes @tauri-apps/cli@2 build --config src-tauri/tauri.conf.json
+./scripts/build-native-macos-app.sh
 ```
 
-Tauri automatically merges `src-tauri/tauri.macos.conf.json`. That file sets
-the `com.usainc.usseus` identifier, embeds `binaries/UsSeusBackend` and its
-PyInstaller runtime payload, limits the bundle targets to `app` and
-`dmg`, and uses the ad-hoc signing identity `-`.
+The wrapper validates macOS, Apple Silicon, the Rust target, and both staged
+sidecar components before invoking the pinned Tauri CLI with
+`src-tauri/tauri.macos.conf.json` explicitly. This avoids relying on implicit
+platform-config merging and prevents the Windows-only `binaries/_internal`
+resource mapping from leaking into a macOS bundle. The macOS config sets the
+`com.usainc.usseus` identifier, embeds `binaries/UsSeusBackend` and its
+PyInstaller runtime payload, limits the bundle targets to `app` and `dmg`, and
+uses the ad-hoc signing identity `-`.
 The capability file grants only `shell:allow-spawn` for that named sidecar; it
 does not allow arbitrary shell commands.
 
