@@ -1145,6 +1145,7 @@ function initEndpointForm() {
             '<div class="adm-copilot-panel">' +
               '<div class="adm-copilot-wait"><span class="admin-spinner"></span>' +
                 '<span>' + esc(waitLabel) + '</span></div>' +
+              '<p class="adm-copilot-hint">UsSeus bağlantısını tamamlamak için kodu kopyala, ardından yetkilendirme sayfasını aç.</p>' +
               '<div class="adm-copilot-coderow">' +
                 '<span class="adm-copilot-code-label">Kod</span>' +
                 '<code class="adm-copilot-code">' + esc(start.user_code) + '</code>' +

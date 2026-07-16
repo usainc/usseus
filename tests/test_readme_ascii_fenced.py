@@ -22,11 +22,18 @@ def _fenced_segments(text: str):
     return parts[1::2]
 
 
-def test_readme_opens_with_wordmark_title():
-    # The README must still open with a recognizable Odysseus title: now the
-    # centered wordmark image rather than an H1 / ASCII banner.
+def test_readme_opens_with_usseus_product_identity():
     head = "\n".join(README.read_text(encoding="utf-8").splitlines()[:15])
-    assert 'alt="Odysseus"' in head, "README must open with the Odysseus wordmark image"
+    assert 'alt="UsSeus"' in head
+    assert '<h1 align="center">UsSeus</h1>' in head
+    assert "Local-first AI coding workspace" in head
+
+
+def test_readme_preserves_odysseus_attribution_and_agpl_license():
+    text = README.read_text(encoding="utf-8")
+    assert "UsSeus, Odysseus tabanlı" in text
+    assert "AGPL-3.0-or-later" in text
+    assert "ACKNOWLEDGMENTS.md" in text
 
 
 def test_reintroduced_ascii_banner_stays_fenced():
