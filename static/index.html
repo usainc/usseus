@@ -758,10 +758,6 @@
       </div>
       <!-- Hidden dropdown for session actions -->
       <div id="session-actions-dropdown" class="dropdown hidden">
-        <div class="dropdown-item" id="rename-session-option">
-          <h4>Yeniden adlandır</h4>
-          <p>Sohbet adını değiştir</p>
-        </div>
         <div class="dropdown-item" id="delete-session-option">
           <h4>Sil</h4>
           <p>Bu sohbeti kalıcı olarak sil</p>
@@ -1288,32 +1284,6 @@
     update();
   })();
   </script>
-
-  <!-- Sohbeti yeniden adlandır modalı -->
-  <div id="rename-session-modal" class="modal hidden">
-    <div class="modal-content" role="dialog" aria-labelledby="rename-session-title" style="width: 400px;">
-      <div class="modal-header">
-        <h4 id="rename-session-title">Sohbeti yeniden adlandır</h4>
-        <button class="close-btn" id="close-rename-session" aria-label="Sohbet yeniden adlandırma penceresini kapat">âœ–</button>
-      </div>
-      <div class="modal-body">
-        <div style="margin-bottom: 12px;">
-          <label for="session-name-input" style="display: block; margin-bottom: 6px; font-weight: 500;">Sohbet adı</label>
-          <input
-            type="text"
-            id="session-name-input"
-            placeholder="Sohbet adını gir"
-            style="width: 100%; padding: 8px; border-radius: 4px;"
-          />
-        </div>
-        <div style="display: flex; justify-content: flex-end; gap: 8px;">
-          <button id="cancel-rename-session" style="padding: 6px 12px;">İptal</button>
-          <button id="save-session-name" style="padding: 6px 12px; background: var(--fg); color: var(--bg);">Kaydet</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
 
   <!-- Cookbook Modal -->
   <div id="cookbook-modal" class="modal hidden">

@@ -9,6 +9,7 @@ import { providerLogo } from './providers.js';
 import { initModelPicker, updateModelPicker } from './modelPicker.js';
 import themeModule from './theme.js';
 import spinnerModule from './spinner.js';
+import { openSessionRenameEditor } from './sessionRename.js';
 
 const API_BASE = window.location.origin;
 
@@ -265,6 +266,64 @@ function buildFolderSubmenu(sessionId, currentFolder, dropdown) {
   return moveItem;
 }
 
+export function startSessionRename({
+  sessionId = currentSessionId,
+  host,
+  trigger = null,
+  allowPending = false,
+} = {}) {
+  let sid = sessionId;
+  const pendingAllowed = allowPending && hasPendingChat();
+  if (!host || (!sid && !pendingAllowed)) return null;
+
+  const session = sid ? sessions.find(item => item.id === sid) : null;
+  const currentTitle = session?.name || host.textContent.trim();
+  const stopSidebarGuard = _guardSidebarDuringRename();
+
+  return openSessionRenameEditor({
+    host,
+    currentTitle,
+    trigger,
+    onSave: async (nextTitle) => {
+      if (!sid && pendingAllowed) {
+        const created = await materializePendingSession();
+        sid = created ? currentSessionId : null;
+      }
+      if (!sid) throw new Error('Session is unavailable');
+
+      const fd = new FormData();
+      fd.append('name', nextTitle);
+      const response = await fetch(`${API_BASE}/api/session/${sid}`, {
+        method: 'PATCH',
+        body: fd,
+      });
+      if (!response.ok) throw new Error('Rename request failed');
+
+      const updated = sessions.find(item => item.id === sid);
+      if (updated) updated.name = nextTitle;
+      uiModule.showToast('Sohbet yeniden adlandırıldı');
+    },
+    onFinish: ({ saved }) => {
+      stopSidebarGuard();
+      _forceSidebarOpen();
+      if (saved && sid === currentSessionId) {
+        const metaEl = document.getElementById('current-meta');
+        if (metaEl && metaEl !== host) metaEl.textContent = saved;
+      }
+      if (saved) renderSessionList();
+    },
+    resolveFocusTarget: () => {
+      if (trigger?.isConnected && trigger.offsetParent !== null) return trigger;
+      const row = sid
+        ? document.querySelector(`.list-item[data-session-id="${sid}"]`)
+        : null;
+      const menuButton = row?.querySelector('.session-menu-btn');
+      return (menuButton?.offsetParent !== null ? menuButton : row)
+        || document.getElementById('export-rename-btn');
+    },
+  });
+}
+
 /** Create a single session list-item element. */
 function createSessionItem(s) {
   const div = document.createElement('div');
@@ -355,31 +414,10 @@ function createSessionItem(s) {
     span.addEventListener('dblclick', (e) => {
       if (currentSessionId !== s.id) return; // must be selected first
       e.stopPropagation();
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.value = s.name || '';
-      input.className = 'session-rename-input';
-      span.replaceWith(input);
-      input.focus();
-      input.select();
-      const _stopGuard = _guardSidebarDuringRename();
-      const commit = async () => {
-        const newName = input.value.trim();
-        if (newName && newName !== s.name) {
-          const fd = new FormData();
-          fd.append('name', newName);
-          await fetch(`${API_BASE}/api/session/${s.id}`, { method: 'PATCH', body: fd });
-          s.name = newName;
-          uiModule.showToast('Renamed');
-        }
-        _forceSidebarOpen();
-        renderSessionList();
-        _stopGuard();
-      };
-      input.addEventListener('blur', commit);
-      input.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-        if (ev.key === 'Escape') { input.removeEventListener('blur', commit); _forceSidebarOpen(); renderSessionList(); _stopGuard(); }
+      startSessionRename({
+        sessionId: s.id,
+        host: span,
+        trigger: div,
       });
     });
   }
@@ -430,7 +468,7 @@ function createSessionItem(s) {
     if (_longPressTimer) { clearTimeout(_longPressTimer); _longPressTimer = null; }
   }, { passive: true });
   div.addEventListener('click', (e) => {
-    if (e.target.closest('.item-drag-handle') || e.target.closest('.session-fav') || e.target.closest('.hamburger') || e.target.closest('.session-dropdown') || e.target.closest('.session-rename-input') || e.target.closest('.session-select-cb')) return;
+    if (e.target.closest('.item-drag-handle') || e.target.closest('.session-fav') || e.target.closest('.hamburger') || e.target.closest('.session-dropdown') || e.target.closest('.session-rename-editor') || e.target.closest('.session-select-cb')) return;
     if (_touchMoved || _longPressed) { _touchMoved = false; _longPressed = false; return; }
     // In select mode, toggle dot instead of navigating
     if (_selectMode) {
@@ -438,6 +476,7 @@ function createSessionItem(s) {
       if (dot) dot.click();
       return;
     }
+    if (currentSessionId === s.id) return;
     selectSession(s.id);
   });
 
@@ -458,9 +497,10 @@ function createSessionItem(s) {
   const _deleteIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
   const _copyIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
-  const renameItem = document.createElement('div');
+  const renameItem = document.createElement('button');
+  renameItem.type = 'button';
   renameItem.className = 'dropdown-item-compact';
-  renameItem.innerHTML = _icon(_renameIcon) + '<span>Rename</span>';
+  renameItem.innerHTML = _icon(_renameIcon) + '<span>Yeniden adlandır</span>';
 
   const archiveItem = document.createElement('div');
   archiveItem.className = 'dropdown-item-compact';
@@ -612,36 +652,14 @@ function createSessionItem(s) {
   renameItem.addEventListener('click', () => {
     dropdown.style.display = 'none';
     _forceSidebarOpen();
-    // Find the session row's name span and start inline editing
     const sessionEl = document.querySelector(`.list-item[data-session-id="${s.id}"]`);
     if (!sessionEl) return;
     const span = sessionEl.querySelector('.grow');
-    if (!span || sessionEl.querySelector('.session-rename-input')) return;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = s.name || '';
-    input.className = 'session-rename-input';
-    span.replaceWith(input);
-    input.focus();
-    input.select();
-    const _stopGuard = _guardSidebarDuringRename();
-    const commit = async () => {
-      const newName = input.value.trim();
-      if (newName && newName !== s.name) {
-        const fd = new FormData();
-        fd.append('name', newName);
-        await fetch(`${API_BASE}/api/session/${s.id}`, { method: 'PATCH', body: fd });
-        s.name = newName;
-        uiModule.showToast('Renamed');
-      }
-      _forceSidebarOpen();
-      renderSessionList();
-      _stopGuard();
-    };
-    input.addEventListener('blur', commit);
-    input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-      if (ev.key === 'Escape') { input.removeEventListener('blur', commit); _forceSidebarOpen(); renderSessionList(); _stopGuard(); }
+    if (!span) return;
+    startSessionRename({
+      sessionId: s.id,
+      host: span,
+      trigger: menuBtn,
     });
   });
 
@@ -3127,7 +3145,8 @@ const sessionModule = {
   closeArchive,
   setSessionHasDocs,
   getSortMode,
-  setSortMode
+  setSortMode,
+  startSessionRename
 };
 
 export { updateModelPicker };

@@ -400,56 +400,24 @@ function initializeEventListeners() {
   // Rename session from top bar
   const exportRenameBtn = el('export-rename-btn');
   if (exportRenameBtn) {
-    exportRenameBtn.addEventListener('click', (e) => {
+    exportRenameBtn.setAttribute('role', 'button');
+    exportRenameBtn.setAttribute('tabindex', '0');
+    const openTopBarRename = (e) => {
       e.stopPropagation();
       exportMenu.classList.remove('open');
-      let sid = sessionModule.getCurrentSessionId();
-      // A brand-new chat has no session id yet — still allow renaming if there's
-      // a pending chat (we materialize it on commit so the name sticks).
-      const hasPending = sessionModule.hasPendingChat && sessionModule.hasPendingChat();
-      if (!sid && !hasPending) return;
-      const meta = sid ? sessionModule.getSessions().find(s => s.id === sid) : null;
-      const currentName = meta?.name || '';
       const metaEl = el('current-meta');
       if (!metaEl) return;
-
-      // Replace title with an input
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.value = currentName;
-      input.className = 'session-rename-input';
-      input.style.cssText = 'font-size:inherit;background:transparent;border:none;border-bottom:1px solid var(--accent, var(--red));color:var(--fg);outline:none;width:100%;padding:0;';
-      const origText = metaEl.textContent;
-      metaEl.textContent = '';
-      metaEl.appendChild(input);
-      input.focus();
-      input.select();
-
-      const commit = async () => {
-        const newName = input.value.trim();
-        if (newName && newName !== currentName) {
-          // Materialize a pending (new) chat first so it has an id to rename.
-          if (!sid && sessionModule.materializePendingSession) {
-            try { await sessionModule.materializePendingSession(); sid = sessionModule.getCurrentSessionId(); } catch (_) {}
-          }
-          if (!sid) { metaEl.textContent = newName; return; }
-          const fd = new FormData();
-          fd.append('name', newName);
-          await fetch(`${API_BASE}/api/session/${sid}`, { method: 'PATCH', body: fd });
-          const _m = sessionModule.getSessions().find(s => s.id === sid);
-          if (_m) _m.name = newName;
-          metaEl.textContent = newName;
-          uiModule.showToast('Yeniden adlandırıldı');
-          sessionModule.loadSessions();
-        } else {
-          metaEl.textContent = origText;
-        }
-      };
-      input.addEventListener('blur', commit);
-      input.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-        if (ev.key === 'Escape') { input.removeEventListener('blur', commit); metaEl.textContent = origText; }
+      sessionModule.startSessionRename({
+        host: metaEl,
+        trigger: exportDlBtn,
+        allowPending: true,
       });
+    };
+    exportRenameBtn.addEventListener('click', openTopBarRename);
+    exportRenameBtn.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      openTopBarRename(e);
     });
   }
 
@@ -548,7 +516,6 @@ function initializeEventListeners() {
       // Map modal id → sidebar list-item id to clear active state
       const modalItemMap = {
         'cookbook-modal': null,
-        'rename-session-modal': null,
         'rename-ai-modal': null,
         'custom-preset-modal': null,
         'memory-modal': null,
@@ -1434,65 +1401,6 @@ function initializeEventListeners() {
     });
   }
 
-  // Rename session modal
-  const renameSessionModal = el('rename-session-modal');
-  const closeRenameSession = el('close-rename-session');
-  const cancelRenameSession = el('cancel-rename-session');
-  const saveSessionName = el('save-session-name');
-  const sessionNameInput = el('session-name-input');
-  
-  // Close handlers for rename session modal
-  if (closeRenameSession) {
-    closeRenameSession.addEventListener('click', () => {
-      renameSessionModal.classList.add('hidden');
-    });
-  }
-  
-  if (cancelRenameSession) {
-    cancelRenameSession.addEventListener('click', () => {
-      renameSessionModal.classList.add('hidden');
-    });
-  }
-  
-  if (saveSessionName) {
-    saveSessionName.addEventListener('click', async () => {
-      const newName = sessionNameInput.value.trim();
-      
-      if (!newName) {
-        uiModule.showError('Please enter a name for the session');
-        return;
-      }
-      
-      try {
-        const response = await fetch(`${API_BASE}/api/session/${sessionModule.getCurrentSessionId()}`, {
-          method: 'PATCH',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ name: newName })
-        });
-        
-        const result = await response.json();
-        if (response.ok) {
-          uiModule.showToast(`Session renamed to ${newName}`);
-          renameSessionModal.classList.add('hidden');
-          sessionNameInput.value = '';
-          // Update the current session name in the UI
-          const meta = sessionModule.getSessions().find(s => s.id === sessionModule.getCurrentSessionId());
-          if (meta) {
-            meta.name = newName;
-            const ver = window._appVersion ? ` v${window._appVersion}` : '';
-            el('current-meta').textContent = `Session: ${meta.name}${meta.model ? ' ' + meta.model.split('/').pop() : ''}${meta.rag ? ' [RAG]' : ''}${ver}`;
-          }
-          // Refresh the sessions list
-        await sessionModule.loadSessions();
-        } else {
-          throw new Error(result.detail || 'Failed to rename session');
-        }
-      } catch (e) {
-        uiModule.showError('Failed to rename session: ' + e.message);
-      }
-    });
-  }
-  
   if (closeMemoryBtn) {
     closeMemoryBtn.addEventListener('click', () => {
       dismissModal(memoryModal);
@@ -3291,7 +3199,7 @@ function initializeEventListeners() {
     // The only two modals without a per-module makeWindowDraggable call. Wire
     // them onto the shared helper, drag-only, to match their old behavior.
     try {
-      ['custom-preset-modal', 'rename-session-modal'].forEach((id) => {
+      ['custom-preset-modal'].forEach((id) => {
         const m = document.getElementById(id);
         if (!m) return;
         const content = m.querySelector('.modal-content');

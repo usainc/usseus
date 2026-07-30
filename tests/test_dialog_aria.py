@@ -22,16 +22,11 @@ def test_static_modals_expose_dialog_role_and_name():
     for name in ("Brain", "Theme", "Prompt", "Cookbook", "Ayarlar"):
         assert f'role="dialog" aria-label="{name}"' in _INDEX, f"missing dialog role/name for {name!r}"
 
-    assert 'role="dialog" aria-labelledby="rename-session-title"' in _INDEX
-    assert '<h4 id="rename-session-title">Sohbeti yeniden adlandır</h4>' in _INDEX
 
-
-def test_rename_session_dialog_keeps_labels_and_dismiss_controls():
-    assert 'for="session-name-input"' in _INDEX
-    assert '>Sohbet adı</label>' in _INDEX
-    assert 'id="cancel-rename-session"' in _INDEX
-    assert 'id="close-rename-session"' in _INDEX
-    assert "'rename-session-modal': null" in (
+def test_dead_rename_dialog_is_not_shipped():
+    assert 'id="rename-session-modal"' not in _INDEX
+    assert 'id="rename-session-option"' not in _INDEX
+    assert "'rename-session-modal': null" not in (
         _REPO / "static" / "app.js"
     ).read_text(encoding="utf-8")
 

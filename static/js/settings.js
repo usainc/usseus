@@ -1620,6 +1620,8 @@ async function initResearchSearchSettings() {
   var searchSel = el('set-researchSearch');
   var msg = el('set-researchSearchMsg');
   var logoEl = el('set-researchSearch-logo');
+  if (!searchSel || searchSel.dataset.settingsBound === 'true') return;
+  searchSel.dataset.settingsBound = 'true';
 
   function updateSearchLogo() {
     if (!logoEl) return;
@@ -1660,9 +1662,13 @@ async function initResearchSearchSettings() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ research_search_provider: searchSel.value })
       });
-      msg.textContent = 'Kaydedildi'; msg.style.color = 'var(--fg)';
-      setTimeout(function() { msg.textContent = ''; }, 2000);
-    } catch (e) { msg.textContent = 'Kaydedilemedi'; msg.style.color = 'var(--red)'; }
+      if (msg) {
+        msg.textContent = 'Kaydedildi'; msg.style.color = 'var(--fg)';
+        setTimeout(function() { msg.textContent = ''; }, 2000);
+      }
+    } catch (e) {
+      if (msg) { msg.textContent = 'Kaydedilemedi'; msg.style.color = 'var(--red)'; }
+    }
   }
 
   searchSel.addEventListener('change', function() { updateSearchLogo(); saveResearchSearch(); });
